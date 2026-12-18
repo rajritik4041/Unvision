@@ -6,7 +6,6 @@ import { faCloudArrowDown, faCamera, faImage } from "@fortawesome/free-solid-svg
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 import { predictImage, PredictionResult } from "@/services/api";
-import { clearAuthTokenCookie } from "@/lib/auth-cookie";
 
 export default function ImageUpload() {
   const router = useRouter();
@@ -72,9 +71,9 @@ export default function ImageUpload() {
         response?: { status?: number; data?: { message?: string; detail?: string } };
       };
       if (axiosErr?.response?.status === 401) {
-        localStorage.removeItem("token");
-        clearAuthTokenCookie();
-        router.replace("/login");
+        setError(
+          "Model service rejected authorization (401). Your account is still signed in—please check that SECRET_KEY matches on both Render services."
+        );
         return;
       }
       if (axiosErr?.code === "ECONNABORTED") {
