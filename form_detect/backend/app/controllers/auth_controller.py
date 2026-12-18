@@ -1,18 +1,19 @@
-from fastapi.responses import RedirectResponse
-from ..routes.utils import create_token
 from datetime import datetime
+from fastapi.responses import RedirectResponse
+from app.config import FRONTEND_URL, IS_PRODUCTION
 from app.database.connection import db
-import os
+from ..routes.utils import create_token
 
 
 async def handle_login(provider: str, user: dict):
-
     email = user.get("email")
     if not email:
-        return {"error": "Email not found"}
+        return RedirectResponse(
+            url=f"{FRONTEND_URL}/login?error=email_not_found",
+            status_code=302,
+        )
 
-    email = email.lower()
-
+    email = email.strip().lower()
 
     user_data = {
         "first_name": user.get("given_name") or user.get("name") or user.get("login") or user.get("displayName"),
@@ -26,61 +27,44 @@ async def handle_login(provider: str, user: dict):
         "microsoftId": user.get("id") if provider == "microsoft" else None,
     }
 
-
     db_user = await db.users.find_one({"email": email})
 
     if not db_user:
         new_user = {
-            # Basic
             "first_name": user_data.get("first_name"),
             "last_name": user_data.get("last_name"),
-            "username": email.split("@")[0],  # auto username
-
+            "username": email.split("@")[0],
             "email": email,
             "gender": None,
-
-            # Auth
             "password": None,
-
-            # OAuth IDs
             "googleId": provider_ids["googleId"],
             "githubId": provider_ids["githubId"],
             "microsoftId": provider_ids["microsoftId"],
-
-            # Profile
             "profilePic": user_data.get("profilePic"),
             "date_of_birth": None,
             "age": None,
-
-            # Location
             "country": None,
             "state": None,
             "city": None,
-
-            # Other
             "providers": [provider],
             "token": None,
-            "otp": "0000",  # dummy (since OAuth)
-
             "isProfileComplete": False,
-
             "createdAt": datetime.utcnow(),
-            "last_login": datetime.utcnow()
+            "last_login": datetime.utcnow(),
         }
-
         await db.users.insert_one(new_user)
-
     else:
         update_fields = {}
 
-        if provider not in db_user.get("providers", []):
-            update_fields["providers"] = db_user.get("providers", []) + [provider]
-
+        existing_providers = db_user.get("providers") or []
+        if isinstance(existing_providers, str):
+            existing_providers = [existing_providers]
+        if provider not in existing_providers:
+            update_fields["providers"] = existing_providers + [provider]
 
         for key, value in provider_ids.items():
             if value and not db_user.get(key):
                 update_fields[key] = value
-
 
         for key, value in user_data.items():
             if value and not db_user.get(key):
@@ -89,25 +73,20 @@ async def handle_login(provider: str, user: dict):
         update_fields["last_login"] = datetime.utcnow()
 
         if update_fields:
-            await db.users.update_one(
-                {"email": email},
-                {"$set": update_fields}
-            )
-
+            await db.users.update_one({"email": email}, {"$set": update_fields})
 
     token = create_token({"email": email})
-    frontend_url = os.getenv("FRONTEND_URL", "https://www.apnawebtech.online").rstrip("/")
     response = RedirectResponse(
-        url=f"{frontend_url}/profile/home?token={token}",
-        status_code=302
+        url=f"{FRONTEND_URL}/profile/home?token={token}",
+        status_code=302,
     )
     response.set_cookie(
         key="token",
         value=token,
         httponly=True,
-        max_age=60*60*24,
+        max_age=60 * 60 * 24,
         path="/",
-        samesite="lax",
-        secure=False   # localhost ke liye
+        samesite="none" if IS_PRODUCTION else "lax",
+        secure=IS_PRODUCTION,
     )
     return response

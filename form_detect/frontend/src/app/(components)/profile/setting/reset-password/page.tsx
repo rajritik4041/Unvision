@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import { API_BASE_URL } from "@/services/api";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 type userType = { email: string; };
@@ -62,12 +63,12 @@ export default function ResetPassword() {
             if (urlToken) {
                 localStorage.setItem("token", urlToken);
                 setAuthTokenCookie(urlToken);
-                window.history.replaceState({}, document.title, "/profile/home");
+                window.history.replaceState({}, document.title, window.location.pathname);
             }
             const token = localStorage.getItem("token");
             if (!token) { router.push("/login"); return; }
             try {
-                const res = await fetch(`https://api.apnawebtech.online/profile/settings/Update`, { headers: { Authorization: `Bearer ${token}`, }, credentials: "include", });
+                const res = await fetch(`${API_BASE_URL}/profile/settings/Update`, { headers: { Authorization: `Bearer ${token}` }, credentials: "include" });
                 if (res.status === 401) {
                     localStorage.removeItem("token");
                     clearAuthTokenCookie();
@@ -109,13 +110,11 @@ export default function ResetPassword() {
         try {
             setErrors({});
 
-            const email = user.email; console.log(user.email);
-            const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-            setOtp(newOtp);
-            const res = await fetch("https://www.apnawebtech.online/api/reset-mail-otp", {
+            const email = user.email;
+            const res = await fetch("/api/reset-mail-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, otp: newOtp }),
+                body: JSON.stringify({ email }),
                 credentials: "include",
             });
             const result = await res.json();
@@ -153,8 +152,7 @@ export default function ResetPassword() {
         try {
             setErrors({});
             const email = user.email;
-            console.log(user.email);
-            const res = await fetch("https://www.apnawebtech.online/api/reset-mail-link", {
+            const res = await fetch("/api/reset-mail-link", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email }),
@@ -192,7 +190,7 @@ export default function ResetPassword() {
         try {
             const email = user.email;
 
-            const res = await fetch("https://api.apnawebtech.online/reset-password", {
+            const res = await fetch(`${API_BASE_URL}/reset-password`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -239,22 +237,22 @@ export default function ResetPassword() {
     }
 
     const SubmitedPassword = async () => {
-        console.log(password.confirmpassword, password.newpassword,
-            password.oldpassword
-        )
         setLoading(true);
         setSuccess(false);
         const email = user.email;
-        console.log(user.email);
-        password.email = email;
+        const payload = { ...password, email };
         setErrors2({});
         try {
-            const res = await fetch(`https://api.apnawebtech.online/profile/reset-pasword/oldpassword`, {
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/profile/reset-password/oldpassword`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(password),
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify(payload),
                 credentials: "include",
-            })
+            });
             const result = await res.json();
 
             if (res.status === 422 && result.detail) {
@@ -351,7 +349,7 @@ export default function ResetPassword() {
                                     {errors2.oldpassword && (<p style={{ color: "red", fontSize: 12, }}>{errors2.oldpassword}</p>)}
                                     <div className="relative w-full mt-4 ">
 
-                                        <input type=" password" name="newpassword" onChange={setdata3} required className={setinputclass} />
+                                        <input type="password" name="newpassword" onChange={setdata3} required className={setinputclass} />
                                         <label htmlFor="newpassword" className={setlabelclass}> New Password</label>
                                     </div>
                                     {errors2.newpassword && (<p style={{ color: "red", fontSize: 12, }}>{errors2.newpassword}</p>)}
@@ -470,7 +468,7 @@ export default function ResetPassword() {
                 {
                     back ? <div>
                         <div className="text-center w-full mt-6">
-                            <Link href="/profile/setting" className="bg-red-500 rounded-lg px-3 py-2">Back</Link>
+                            <Link href="/profile/home" className="bg-red-500 text-white rounded-lg px-4 py-2">Back</Link>
                         </div>
                     </div> : <div>
 

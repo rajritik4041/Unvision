@@ -3,17 +3,39 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import { API_BASE_URL } from "@/services/api";
 
-const AuthContext = createContext<any>(null);
+type AuthUser = {
+  _id?: string;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  email?: string;
+  profilePic?: string;
+  gender?: string;
+  date_of_birth?: string;
+  age?: number;
+  country?: string;
+  state?: string;
+  city?: string;
+  Bio?: string;
+};
+
+type AuthContextType = {
+  user: AuthUser | null;
+  loading: boolean;
+};
+
+const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
 
 export const useAuth = () => useContext(AuthContext);
 
-export default function AuthProvider({ children }: any) {
+export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.apnawebtech.online";
+  const apiBase = API_BASE_URL;
 
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

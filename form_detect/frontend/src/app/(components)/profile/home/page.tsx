@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
-import { setAuthTokenCookie } from "@/lib/auth-cookie";
-import { clearAuthTokenCookie } from "@/lib/auth-cookie";
+import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import { API_BASE_URL } from "@/services/api";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 import Link from "next/link";
@@ -28,19 +28,8 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
 
 
-  const api = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.apnawebtech.online";
+  const api = API_BASE_URL;
   const pathname = usePathname();
-
-  useEffect(() => {
-    const hasRefreshed = sessionStorage.getItem("hasRefreshed");
-
-    if (!hasRefreshed) {
-      sessionStorage.setItem("hasRefreshed", "true");
-      window.location.reload();
-    } else {
-      sessionStorage.removeItem("hasRefreshed");
-    }
-  }, [pathname]);
   useEffect(() => {
     const fetchProfile = async () => {
       const params = new URLSearchParams(window.location.search);
@@ -126,7 +115,7 @@ export default function Profile() {
       title: "Data Storage & Reports ",
       description: " Securely stores data in the cloud for insurance and government scheme support.",
     }, {
-      title: "DSelf-Improving AI ",
+      title: "Self-Improving AI",
       description: " Continuously improves accuracy by learning from farmer-uploaded images.",
     }, {
       title: "Designed for Farmers",
@@ -165,7 +154,7 @@ const testimonials: testimonials[] = [
     role: "Cattle Breeder"
   }
 ];  return (
-    <div className="bg-green-100 w-screen h-full">
+    <div className="bg-green-100 w-full min-h-screen">
       <Navbar />
       <ChatBot />
       <div>
@@ -232,7 +221,7 @@ const testimonials: testimonials[] = [
       </div> */}
       <div>
         <div className="mt-4 p-4 h-full  w-full">
-          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">Features & Benefits</div>
+          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">What Farmers Say</div>
           <div className="grid md:grid-cols-2 grid-cols-1 gap-6 max-w-6xl h-full mx-auto">
             {Featuresdata.map((item, index) => (
               <div key={index} className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2  hover:[&>h3]:text-green-400">
@@ -245,7 +234,7 @@ const testimonials: testimonials[] = [
       </div>
       <div>
         <div className="mt-4 p-4 h-full  w-full">
-          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">Features & Benefits</div>
+          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">What Farmers Say</div>
           <div className="grid md:grid-cols-2 grid-cols-1 gap-6 max-w-6xl h-full mx-auto">
             {testimonials.map((item, index) => (
               <div key={index} className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2  hover:[&>h3]:text-green-400">

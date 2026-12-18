@@ -41,21 +41,11 @@ export async function middleware(request: NextRequest) {
     });
     return response;
   }
-  console.log("🔥 MIDDLEWARE RUNNING");
-  console.log("All Cookies:", request.cookies.getAll());
-  console.log("Token Direct:", request.cookies.get("token"));
-  console.log("Token Value:", request.cookies.get("token")?.value);
-
   const isPublicPath = PUBLIC_PATHS.has(path);
   const isProfileRoute =
     path === PROFILE_ROOT || path.startsWith(`${PROFILE_ROOT}/`);
 
   const customToken = (request.cookies.get("token")?.value ?? "").trim();
-  console.log("🔥 MIDDLEWARE RUNNING");
-
-  console.log("All Cookies:", request.cookies.getAll());
-  console.log("Token Direct:", request.cookies.get("token"));
-  console.log("Token Value:", request.cookies.get("token")?.value);
 
   const nextAuthToken = await getToken({
     req: request,

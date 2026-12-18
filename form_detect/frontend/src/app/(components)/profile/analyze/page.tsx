@@ -6,17 +6,19 @@ import Footer from "@/app/components/footer/page";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { API_BASE_URL } from "@/services/api";
+import { clearAuthTokenCookie } from "@/lib/auth-cookie";
 
 import { faCloudArrowDown } from "@fortawesome/free-solid-svg-icons";
 
 export default function ImageUpload() {
   const router = useRouter();
-  const api = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.apnawebtech.online";
+  const api = API_BASE_URL;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ label: string; confidence: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,6 +28,14 @@ export default function ImageUpload() {
       router.replace("/login");
     }
   }, [router]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const onFileSelect = (selectedFile: File | null) => {
     setResult(null);
@@ -69,9 +79,15 @@ export default function ImageUpload() {
       );
 
       setResult(res.data);
-    } catch (err: any) {
-      console.log("ERROR:", err.response?.data || err.message);
-      const data = err.response?.data;
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { message?: string; detail?: string } } };
+      if (axiosErr?.response?.status === 401) {
+        localStorage.removeItem("token");
+        clearAuthTokenCookie();
+        router.replace("/login");
+        return;
+      }
+      const data = axiosErr?.response?.data;
       setError(data?.message || data?.detail || "Upload failed");
     } finally {
       setLoading(false);

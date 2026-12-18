@@ -1,16 +1,15 @@
 import { jwtVerify } from "jose";
 
-const SECRET = new TextEncoder().encode(
-  process.env.SECRET_KEY || "raghupatiraghavrajaram"
-);
-
 export async function verifyToken(token) {
-    try {
-        if (!token) return null;
+  try {
+    if (!token) return null;
+    const rawSecret = process.env.SECRET_KEY || process.env.NEXTAUTH_SECRET;
+    if (!rawSecret) return null;
 
-        const decoded = jwt.verify(token, SECRET );
-        return decoded;
-    } catch (error) {
-        return null;
-    }
+    const secret = new TextEncoder().encode(rawSecret);
+    const { payload } = await jwtVerify(token, secret);
+    return payload;
+  } catch {
+    return null;
+  }
 }

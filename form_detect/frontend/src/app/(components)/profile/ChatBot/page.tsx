@@ -2,27 +2,28 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "@/services/api";
 
 export default function ChatBot() {
   const [message, setMessage] = useState("");
-  const [chat, setChat] = useState<any[]>([]);
+  const [chat, setChat] = useState<{ type: "user" | "bot"; text: string }[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
-  const [chatList, setChatList] = useState<any[]>([]);
-  const [open, setopen] = useState<boolean>(false)
-  const [loading, setloading] = useState<boolean>(false)
+  const [chatList, setChatList] = useState<{ chat_id: string; last_message: string }[]>([]);
+  const [open, setopen] = useState<boolean>(false);
+  const [loading, setloading] = useState<boolean>(false);
 
   const token =
     typeof window !== "undefined" ? localStorage.getItem("token") : "";
 
   const fetchChats = async () => {
     try {
-      const res = await axios.get("https://api.apnawebtech.online/chats", {
+      const res = await axios.get(`${API_BASE_URL}/chats`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
 
       const filtered = (res.data || []).filter(
-        (c: any) => c.chat_id && c.last_message
+        (c: { chat_id?: string; last_message?: string }) => c.chat_id && c.last_message
       );
 
       setChatList(filtered);
@@ -43,10 +44,10 @@ export default function ChatBot() {
 
   const sendMessage = async () => {
     if (!message.trim()) return;
-    setloading(true)
+    setloading(true);
     try {
       const res = await axios.post(
-        "https://api.apnawebtech.online/chat",
+        `${API_BASE_URL}/chat`,
         { message, chat_id: chatId },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -63,9 +64,10 @@ export default function ChatBot() {
 
       setMessage("");
       fetchChats();
-      setloading(false)
     } catch (err) {
       console.log(err);
+    } finally {
+      setloading(false);
     }
   };
 
@@ -75,15 +77,15 @@ export default function ChatBot() {
       setChatId(id);
 
       const res = await axios.get(
-        `https://api.apnawebtech.online/chat/${id}`,
+        `${API_BASE_URL}/chat/${id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
 
-      const formatted = res.data.flatMap((c: any) => [
-        { type: "user", text: c.message },
-        { type: "bot", text: c.response },
+      const formatted = res.data.flatMap((c: { message: string; response: string }) => [
+        { type: "user" as const, text: c.message },
+        { type: "bot" as const, text: c.response },
       ]);
 
       setChat(formatted);
@@ -95,7 +97,7 @@ export default function ChatBot() {
 
   const deleteChat = async (id: string) => {
     try {
-      await axios.delete(`https://api.apnawebtech.online/chat/${id}`, {
+      await axios.delete(`${API_BASE_URL}/chat/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -113,7 +115,7 @@ export default function ChatBot() {
 
 
 return (
-  <div className="relative  z-1">
+  <div className="relative z-50">
 
 
     <button
@@ -193,6 +195,11 @@ return (
             <input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !loading) {
+                  sendMessage();
+                }
+              }}
               className="border rounded-lg px-2 py-1 w-full text-sm mr-2 outline-none"
               placeholder="Type message..."
             />

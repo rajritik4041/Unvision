@@ -1,11 +1,12 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
+import { API_BASE_URL } from "@/services/api";
 
-type VerifyType = { password: string; };
+type VerifyType = { password: string; ccpassword: string };
 type ErrorType = {
     email?: string;
     general?: string;
@@ -13,12 +14,14 @@ type ErrorType = {
 };
 export default function ResetPasswordPage() {
     const params = useParams();
+    const router = useRouter();
     const { handleSubmit } = useForm();
     const id = params?.id as string;
     const [errors, setErrors] = useState<ErrorType>({});
-    const [show, setShow] = useState<boolean>(false);
+    const [successMsg, setSuccessMsg] = useState<string>("");
     const [verify, setVerify] = useState<VerifyType>({
         password: "",
+        ccpassword: "",
     });
     //   const api = process.env.NEXT_PUBLIC_API_URL || "https://unvision-first.onrender.com";
 
@@ -28,7 +31,7 @@ export default function ResetPasswordPage() {
     };
     const automail = async (): Promise<void> => {
         try {
-            const res = await fetch(`https://www.apnawebtech.online/api/send-reset-message`, {
+            const res = await fetch("/api/send-reset-message", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id }),
@@ -43,31 +46,35 @@ export default function ResetPasswordPage() {
         }
     };
     const Submited = async (): Promise<void> => {
+        setErrors({});
+        setSuccessMsg("");
+        if (verify.password !== verify.ccpassword) {
+            setErrors({ password: "Passwords do not match" });
+            return;
+        }
         try {
-            console.log(verify.password);
-            const res = await fetch(`https://api.apnawebtech.online/reset-password/${id}`, {
+            const res = await fetch(`${API_BASE_URL}/reset-password/${id}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id, password: verify.password }),
+                body: JSON.stringify({
+                    password: verify.password,
+                    confirmPassword: verify.ccpassword,
+                }),
                 credentials: "include",
             });
             const data = await res.json();
-            console.log(data)
-            if (!res.ok) {
-                console.log("Password reset failed");
+            if (!res.ok || !data.success) {
+                const detailMsg = Array.isArray(data?.detail)
+                    ? data.detail[0]?.msg?.replace("Value error, ", "")
+                    : data?.detail || data?.message;
+                setErrors({ password: detailMsg || "Password reset failed" });
                 return;
             }
-            if (data.success) {
-                console.log(data)
-                await automail();
-                console.log("Password reset + mail sent");
-            }
-            if (!data.success) {
-                setErrors({ password: data.message });
-                return;
-            }
-        } catch (error) {
-            console.log("Submit error:", error);
+            await automail();
+            setSuccessMsg("Password updated! Redirecting to login...");
+            setTimeout(() => router.push("/login"), 1200);
+        } catch {
+            setErrors({ password: "Server error. Please try again." });
         }
     };
    const setinputclass = "peer  w-full  px-4 pt-6 pb-2 pr-10 rounded-xl border border-gray-300 focus:outline-none focus:ring-1 focus:ring-grey-500 focus:border-grey-500 text-sm";
@@ -91,9 +98,12 @@ export default function ResetPasswordPage() {
                     </div>
                     
                     {errors.password && (
-                        <p style={{ color: "red" }}>
+                        <p className="text-red-600 text-sm mt-2">
                             {errors.password}
                         </p>
+                    )}
+                    {successMsg && (
+                        <p className="text-green-600 text-sm mt-2">{successMsg}</p>
                     )}
                     <div className="text-center w-full mt-4">
                         <input type="submit" value="Reset Password" className="bg-green-500 rounded-lg px-3 py-2" />

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Country, State, City } from "country-state-city";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
+import { API_BASE_URL } from "@/services/api";
 
 type UserType = {
   first_name: string; last_name: string; date_of_birth: string; age: string; username: string; email: string;
@@ -37,9 +38,9 @@ export default function Signup() {
   const setlabelclass =
     "absolute left-4 top-3 text-black text-sm transition-all duration-200 pointer-events-none peer-focus:top-1 peer-focus:text-xs peer-focus:text-green-500 peer-valid:top-1 peer-valid:text-xs peer-valid:text-green-400 ";
 
-  const setpage = async () => { setfirstpage(true); }
-  const api = process.env.NEXT_PUBLIC_API_URL || "https://api.apnawebtech.online";
-  const api2 = process.env.NEXT_PUBLIC_API_URL2 || "https://www.apnawebtech.online";
+  const [otpMessage, setOtpMessage] = useState<string>("");
+  const setpage = async () => { setfirstpage(true); };
+  const api = API_BASE_URL;
   const [user, setUser] = useState<UserType>({
     first_name: "", last_name: "", date_of_birth: "", age: "", username: "",
     email: "", password: "", confirmPassword: "", country: "", state: "",
@@ -90,40 +91,71 @@ export default function Signup() {
     if (isValid) { setfirstpage(false); }
   };
   const submitdata = async () => {
-    const res = await fetch(`${api}/signup`,
-      {
-        method: "POST", headers: { "Content-Type": "application/json", "CSRF-Token": csrfToken, },
+    setErrors({});
+    try {
+      const res = await fetch(`${api}/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CSRF-Token": csrfToken },
         body: JSON.stringify(user),
       });
-    const data = await res.json();
-    if (!res.ok) {
-      const errorObj: ErrorType = {};
-      if (data?.detail) {
-        if (Array.isArray(data.detail)) { data.detail.forEach((err: any) => { const field = err.loc?.[1]; if (field) { errorObj[field] = err.msg; } }); }
-        else if (typeof data.detail === "object") { Object.keys(data.detail).forEach((key) => { errorObj[key] = data.detail[key]; }); }
-        else if (typeof data.detail === "string") { errorObj["general"] = data.detail; }
-        else { errorObj["general"] = "Something went wrong"; }
-      } setErrors(errorObj);
-    }
-    else {
-      alert("Signup success"); router.push("/login");
+      const data = await res.json();
+      if (!res.ok) {
+        const errorObj: ErrorType = {};
+        if (data?.detail) {
+          if (Array.isArray(data.detail)) {
+            data.detail.forEach((err: any) => {
+              const field = err.loc?.[1];
+              if (field) {
+                errorObj[field] = err.msg;
+              }
+            });
+          } else if (typeof data.detail === "object") {
+            Object.keys(data.detail).forEach((key) => {
+              errorObj[key] = data.detail[key];
+            });
+          } else if (typeof data.detail === "string") {
+            errorObj["general"] = data.detail;
+          } else {
+            errorObj["general"] = "Something went wrong";
+          }
+        }
+        setErrors(errorObj);
+      } else {
+        router.push("/login");
+      }
+    } catch {
+      setErrors({ general: "Unable to connect to server. Please try again." });
     }
   };
-  console.log("API URL:", api);
+
   const generateOTP = async () => {
-    const email = user.email; if (!email || email.trim() === "") { alert("Please enter email first"); return; }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) { alert("Invalid email format"); return; }
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    setOtp(newOtp);
-    console.log("API URL:", api2);
-    const res = await fetch(`${api2}/api/send-otp`, { method: "POST", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ email, otp: newOtp }), });
-    const data = await res.json();
-    if (res.status === 429) {
-      setError(data.message);
+    setError("");
+    setOtpMessage("");
+    const email = user.email;
+    if (!email || email.trim() === "") {
+      setError("Please enter your email first.");
       return;
     }
-    console.log(data);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError("Invalid email format");
+      return;
+    }
+    try {
+      const res = await fetch("/api/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.message || "Failed to send OTP");
+        return;
+      }
+      setOtpMessage("OTP sent to your email.");
+    } catch {
+      setError("Failed to send OTP. Please try again.");
+    }
   };
 
   const Gender = [{ id: 1, key: "Male", value: "Male" }, { id: 2, key: "Female", value: "Female" }, { id: 3, key: "Other", value: "Other" },];
@@ -297,15 +329,16 @@ export default function Signup() {
                         <div className="flex flex-col gap-4 w-full  mx-auto">
 
                           <div className="flex justify-between items-center gap-3">
-                            <div className="text-sm text-white">{user.email}</div>
+                            <div className="text-sm text-gray-800 break-all">{user.email}</div>
                             <button
                               type="button"
                               onClick={generateOTP}
-                              className="px-3 py-2 rounded-xl text-sm text-white bg-blue-500 hover:bg-blue-600 transition"
+                              className="px-3 py-2 rounded-xl text-sm text-white bg-blue-500 hover:bg-blue-600 transition shrink-0"
                             >
                               Generate OTP
                             </button>
                           </div>
+                          {otpMessage && <p className="text-green-600 text-xs">{otpMessage}</p>}
 
 
                           <div className="relative w-full ">
@@ -378,13 +411,13 @@ export default function Signup() {
                   <hr className="grow border-t border-gray-400" />
                 </div>
 
-                <div
-                  // onClick={() => window.location.href = "https://unvision-first.onrender.com/auth/google"}
-                  onClick={() => window.location.href = "https://api.apnawebtech.online/auth/google"}
-                  className="w-full  bg-white text-black py-2 rounded-md shadow hover:bg-gray-500 transition"
+                <button
+                  type="button"
+                  onClick={() => (window.location.href = `${api}/auth/google`)}
+                  className="w-full bg-white text-black py-2 rounded-md shadow hover:bg-gray-200 transition cursor-pointer"
                 >
                   Continue with Google
-                </div>
+                </button>
 
               </div>
             </form>

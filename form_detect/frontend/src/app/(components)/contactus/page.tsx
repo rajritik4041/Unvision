@@ -16,6 +16,7 @@ type UserType = {
 export default function Contact() {
   const { handleSubmit } = useForm()
   const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [user, setUser] = useState<UserType>({
     name: "",
     subject: "",
@@ -30,21 +31,28 @@ export default function Contact() {
   };
   const SubmitedData = async () => {
     setLoading(true);
-    console.log(user.email, user.name, user.message, user.subject)
-    const res = await fetch("/api/send-mail", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(user)
-    })
-    setTimeout(() => {
-      console.log("Form submitted");
-
-      // agar same page pe rehna hai to fir enable kar do
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/send-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(user)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setStatusMsg({ type: "error", text: data?.message || "Failed to send message." });
+        return;
+      }
+      setStatusMsg({ type: "success", text: "Message sent successfully!" });
+      setUser({ name: "", subject: "", message: "", email: "" });
+    } catch {
+      setStatusMsg({ type: "error", text: "Network error. Please try again." });
+    } finally {
       setLoading(false);
-    }, 2000);
-  }
+    }
+  };
   const getInputClass = `"peer w-full  pl-4  pt-6 pb-2  rounded-xl border border-gray-300 
     focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-green-500 text-md bg-transparent"`;
   const getLabelClass = (value: string) =>
@@ -79,6 +87,11 @@ export default function Contact() {
               <textarea name="message" required className="peer  w-full min-h-28 bg-white   px-4 pt-6 pb-2 pr-10 rounded-xl border border-gray-300 focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 text-md" onChange={handleChange} />
               <label htmlFor="message" className={setlabelclass}>Message </label>
             </div>
+            {statusMsg && (
+              <p className={`mt-3 text-sm text-center ${statusMsg.type === "success" ? "text-green-700" : "text-red-600"}`}>
+                {statusMsg.text}
+              </p>
+            )}
             <div className="flex justify-around mt-4" >
               <Link href="/" className="bg-green-400 p-1.5 mt-2 rounded-lg px-4  w-fit " > Back </Link>
               <input type="submit" className="bg-green-500 p-1.5 mt-2 rounded-lg px-4 " value={loading ? "Submitting..." : "Submit"}

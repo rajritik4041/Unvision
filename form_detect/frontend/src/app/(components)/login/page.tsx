@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { setAuthTokenCookie } from "@/lib/auth-cookie";
+import { API_BASE_URL } from "@/services/api";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 
@@ -14,7 +15,7 @@ function Page() {
   const { handleSubmit } = useForm();
   const router = useRouter();
   const [errors, setErrors] = useState<ErrorType>({});
-  const [show, setShow] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
   const [verify, setVerify] = useState<VerifyType>({
     email: "", password: "",
   });
@@ -24,8 +25,7 @@ function Page() {
     setErrors((prev) => ({ ...prev, [e.target.name]: "", }));
   };
 
-  const api = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.apnawebtech.online";
-  const googleAuthUrl = `${api}/auth/google`;
+  const googleAuthUrl = `${API_BASE_URL}/auth/google`;
   const onSubmit = async () => {
     try {
       setErrors({});
@@ -33,18 +33,19 @@ function Page() {
         setErrors({ general: "All fields required" });
         return;
       }
-      const res = await fetch(`${api}/login`, {
+      setSubmitting(true);
+      const res = await fetch(`${API_BASE_URL}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(verify),
         credentials: "include",
       });
       const result = await res.json();
-      if (!result.success) {
+      if (!res.ok || !result.success || !result.token) {
         const errorObj: ErrorType = {};
         if (result.errors && Array.isArray(result.errors)) {
-          result.errors.forEach((err: any) => {
-            if (err.path) {
+          result.errors.forEach((err: { path?: string; msg?: string }) => {
+            if (err.path && err.msg) {
               errorObj[err.path as keyof ErrorType] = err.msg;
             }
           });
@@ -52,14 +53,19 @@ function Page() {
         if (!result.errors && result.message) {
           errorObj.general = result.message;
         }
+        if (!errorObj.general && Object.keys(errorObj).length === 0) {
+          errorObj.general = "Invalid email or password";
+        }
         setErrors(errorObj);
         return;
       }
       localStorage.setItem("token", result.token);
       setAuthTokenCookie(result.token);
       router.push("/profile/home");
-    } catch (error) {
+    } catch {
       setErrors({ general: "Server error, try again!" });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -75,7 +81,7 @@ function Page() {
             </div>
             <form onSubmit={handleSubmit(onSubmit)} className="">
               <div className="relative w-full mt-8">
-                <input type="email" name="email" value={verify.email} onChange={setdata} required
+                <input id="email" type="email" name="email" value={verify.email} onChange={setdata} required
                   className="peer w-full px-4 pt-6 pb-2 pr-10 rounded-xl border border-gray-200 text-black shadow-sm bg-white  focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 text-sm" />
                 <label htmlFor="email"
                   className="absolute left-4 top-3 text-black text-sm 
@@ -87,7 +93,7 @@ function Page() {
                 </label>
               </div>
               <div className="relative w-full mt-4 ">
-                <input type="password" name="password" value={verify.password} onChange={setdata} required
+                <input id="password" type="password" name="password" value={verify.password} onChange={setdata} required
                   className="peer w-full px-4 pt-6 pb-2 pr-10 rounded-xl border bg-white  border-gray-200 shadow-sm text-black  focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 text-sm" />
                 <label htmlFor="password"
                   className="absolute left-4 top-3 text-black text-sm 
@@ -101,7 +107,7 @@ function Page() {
               <div className="mt-8">
                 <div>
                   <div>
-                    <input className="w-full flex justify-center  items-center  bg-blue-500  rounded-sm p-2" type="submit" value="Login" />
+                    <input disabled={submitting} className="w-full flex justify-center items-center bg-blue-500 hover:bg-blue-600 disabled:opacity-60 rounded-sm p-2 cursor-pointer" type="submit" value={submitting ? "Signing in..." : "Login"} />
                   </div>
                 </div>
                 <div className="mt-4">
@@ -119,7 +125,7 @@ function Page() {
             </div>
             <div className="flex  text-black flex-col items-center text-center w-full gap-2 ">
               <p>
-                Don't have an account?
+                Don&apos;t have an account?
                 <Link href="/signup" className="ml-2 text-blue-400 hover:underline">
                   Signup  </Link>
               </p>

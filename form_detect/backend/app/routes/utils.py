@@ -1,15 +1,15 @@
-from jose import jwt, JWTError
 from datetime import datetime, timedelta
+from jose import jwt, JWTError
 from fastapi import HTTPException, Request, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.database.connection import db
 
-# Keep bearer optional so cookie based auth does not fail early.
+# Keep bearer optional so cookie-based auth does not fail early.
 security = HTTPBearer(auto_error=False)
 
 
-def create_token(data: dict):
+def create_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
@@ -18,10 +18,9 @@ def create_token(data: dict):
 
 async def verify_token(
     request: Request,
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
 ):
-    token = request.cookies.get("token") or (credentials.credentials if credentials else None)
-    print("UTILS Token" , token)
+    token = (credentials.credentials if credentials else None) or request.cookies.get("token")
     if not token:
         raise HTTPException(status_code=401, detail="Token missing")
 
@@ -32,7 +31,7 @@ async def verify_token(
         if not email:
             raise HTTPException(status_code=401, detail="Invalid token")
 
-        user = await db.users.find_one({"email": email})
+        user = await db.users.find_one({"email": email.strip().lower()})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
 

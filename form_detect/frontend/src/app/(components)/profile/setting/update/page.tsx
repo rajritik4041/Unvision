@@ -5,10 +5,9 @@ import Navbar from "@/app/components/navbar/page";
 import { useAuth } from "@/app/components/AuthProvider/page";
 import { Country, State, City } from "country-state-city";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
-import { faMarker } from "@fortawesome/free-solid-svg-icons";
-import Footer from "@/app/components/footer/page"
-// import {faCloudArrowUp} from "@fortawesome/free-solid-svg-icons";
+import { faMarker, faPenToSquare } from "@fortawesome/free-solid-svg-icons";
+import Footer from "@/app/components/footer/page";
+import { API_BASE_URL, resolveAssetUrl } from "@/services/api";
 
 type UserType = {
     first_name?: string;
@@ -33,6 +32,8 @@ export default function Update() {
 
     const [data, setData] = useState<UserType | null>(null);
     const [profileFile, setProfileFile] = useState<File | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
     const [countries, setCountries] = useState<any[]>([]);
     const [states, setStates] = useState<any[]>([]);
@@ -112,26 +113,61 @@ export default function Update() {
 
     const SubmitUpdateData = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSaving(true);
+        setStatusMsg(null);
 
-        const formData = new FormData();
+        try {
+            const formData = new FormData();
+            const allowedFields = [
+                "first_name",
+                "last_name",
+                "username",
+                "Bio",
+                "date_of_birth",
+                "age",
+                "country",
+                "state",
+                "city",
+                "gender",
+            ] as const;
 
-        if (data) {
-            Object.entries(data).forEach(([key, value]) => {
-                if (value !== undefined && value !== null) {
-                    formData.append(key, String(value));
+            if (data) {
+                for (const key of allowedFields) {
+                    const value = data[key];
+                    if (value !== undefined && value !== null && String(value).trim() !== "") {
+                        formData.append(key, String(value));
+                    }
                 }
+            }
+
+            if (profileFile) {
+                formData.append("file", profileFile);
+            }
+
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/profile/set`, {
+                method: "POST",
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+                body: formData,
+                credentials: "include",
             });
+            const result = await res.json();
+            if (!res.ok || !result.success) {
+                setStatusMsg({
+                    type: "error",
+                    text: result?.detail || result?.message || "Failed to update profile.",
+                });
+                return;
+            }
+            if (result.user) {
+                setData((prev) => ({ ...prev, ...result.user }));
+            }
+            setStatusMsg({ type: "success", text: "Profile updated successfully!" });
+        } catch {
+            setStatusMsg({ type: "error", text: "Network error while updating profile." });
+        } finally {
+            setSaving(false);
         }
-
-        if (profileFile) {
-            formData.append("file", profileFile);
-        }
-
-        await fetch("https://api.apnawebtech.online/profile/set", {
-            method: "POST",
-            body: formData,
-            credentials: "include",
-        });
     };
 
     return (
@@ -144,11 +180,7 @@ export default function Update() {
                     {user && (
                         <div className="  rounded-full bg-white  flex justify-center  items-center  ">
                             <img
-                                src={
-                                    user?.profilePic
-                                        ? `https://api.apnawebtech.online/${user.profilePic}`
-                                        : "/default.png"
-                                }
+                                src={resolveAssetUrl(data?.profilePic || user?.profilePic)}
                                 className=" object-cover rounded-full w-40 h-40 "
                                 alt="profile"
                             />
@@ -283,12 +315,20 @@ export default function Update() {
                                 <option value="Other">Other</option>
                             </select>
                         </div>
-                        <div className=" p-4 m-7">
-
-                        <label htmlFor="" className="text-black  rounded-lg px-8 bg-white py-3 mt-7 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-                            <FontAwesomeIcon icon={faMarker} />
-                            <input type="submit" value="Update" />
-                        </label>
+                        {statusMsg && (
+                            <p className={statusMsg.type === "success" ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+                                {statusMsg.text}
+                            </p>
+                        )}
+                        <div className="p-4 m-7">
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="inline-flex items-center gap-2 text-black font-semibold rounded-lg px-8 bg-white py-3 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 disabled:opacity-60 cursor-pointer"
+                            >
+                                <FontAwesomeIcon icon={faMarker} />
+                                {saving ? "Updating..." : "Update"}
+                            </button>
                         </div>
                     </form>
                 ) : (

@@ -71,10 +71,10 @@ export default function HelpPage() {
 
       {/* QUICK LINKS */}
       <div className="text-center space-y-3">
-        <a href="/profile/g" className="text-green-700 text-lg font-medium hover:underline block">
+        <a href="/profile/about" className="text-green-700 text-lg font-medium hover:underline block">
           About More
         </a>
-        <a href="/profile/policy" className="text-green-700 text-lg font-medium hover:underline block">
+        <a href="/profile/Terms&Condition" className="text-green-700 text-lg font-medium hover:underline block">
           Terms & Conditions
         </a>
       </div>

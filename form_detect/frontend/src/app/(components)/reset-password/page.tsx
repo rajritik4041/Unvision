@@ -5,6 +5,7 @@ import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { API_BASE_URL } from "@/services/api";
 type userType = { email: string; };
 type ErrorType = {
     email?: string;
@@ -49,14 +50,15 @@ export default function ResetPassword() {
     const SubmitData1 = async () => {
         try {
             setErrors({});
-            const email = user.email; if (!email || email.trim() === "") { alert("Please enter email first"); return; }
-            console.log(user.email);
-            const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-            setOtp(newOtp);
-            const res = await fetch("https://www.apnawebtech.online/api/reset-mail-otp", {
+            const email = user.email;
+            if (!email || email.trim() === "") {
+                setErrors({ general: "Please enter email first" });
+                return;
+            }
+            const res = await fetch("/api/reset-mail-otp", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, otp: newOtp }),
+                body: JSON.stringify({ email }),
                 credentials: "include",
             });
             const result = await res.json();
@@ -104,9 +106,12 @@ export default function ResetPassword() {
     const SubmitData2 = async () => {
         try {
             setErrors({});
-            const email = user.email; if (!email || email.trim() === "") { alert("Please enter email first"); return; }
-            console.log(user.email);
-            const res = await fetch("https://www.apnawebtech.online/api/reset-mail-link", {
+            const email = user.email;
+            if (!email || email.trim() === "") {
+                setErrors({ general: "Please enter email first" });
+                return;
+            }
+            const res = await fetch("/api/reset-mail-link", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email }),
@@ -141,7 +146,7 @@ export default function ResetPassword() {
         try {
             const email = user.email;
 
-            const res = await fetch("https://api.apnawebtech.online/reset-password", {
+            const res = await fetch(`${API_BASE_URL}/reset-password`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -191,9 +196,10 @@ export default function ResetPassword() {
         "absolute left-4 top-3 text-gray-500 text-sm transition-all duration-200 pointer-events-none peer-focus:top-1 peer-focus:text-xs peer-focus:text-black-700 peer-valid:top-1 peer-valid:text-xs";
     return (
 
-        <div className="bg-green-100 text-black min-h-screen flex justify-center items-center ">
+        <div className="bg-green-100 text-black min-h-screen flex flex-col justify-between">
             <Navbar />
-            <div className="border-2 max-h-fit  rounded-2xl shadow-xl p-8 max-w-fit bg-white ">
+            <div className="flex justify-center items-center py-12 px-4">
+            <div className="border-2 max-h-fit rounded-2xl shadow-xl p-8 w-full max-w-md bg-white ">
                 <div className="text-center mb-6 text-green-700 text-2xl  font-extrabold">🌿 Reset Password</div>
                 <div className=" mt-9 " >
 
@@ -211,18 +217,28 @@ export default function ResetPassword() {
                                 <input type="submit" value="Submit" className=" text-black-700 w-fit text-center bg-green-500 mt-4 rounded-lg py-1 px-3" />
                             </div>
                         </form>
-                    </div> : page3 ? <div className="bg-red-500">
+                    </div> : page3 ? <div className="w-full">
                         <div>
-                            <form onSubmit={handleSubmit(setsubmitedpassword)} >
-                                <p>{user.email}</p>
+                            <form onSubmit={handleSubmit(setsubmitedpassword)} className="space-y-4">
+                                <p className="text-sm text-gray-700 font-medium">{user.email}</p>
 
-                                <input type="number" name="otp" onChange={setdata2} />
-                                {errors.otp && (<p style={{ color: "red", fontSize: 12, }}>{errors.otp}</p>)}
-                                <input type="password" name="password" onChange={setdata2} />
-                                {errors.password && (<p style={{ color: "red", fontSize: 12, }}>{errors.password}</p>)}
-                                <input type="password" name="confirmPassword" onChange={setdata2} />
-                                {errors.confirmPassword && (<p style={{ color: "red", fontSize: 12, }}>{errors.confirmPassword}</p>)}
-                                <input type="submit" value="Submited" />
+                                <div className="relative w-full">
+                                    <input type="number" name="otp" onChange={setdata2} required className={setinputclass} />
+                                    <label className={setlabelclass}>OTP</label>
+                                </div>
+                                {errors.otp && (<p style={{ color: "red", fontSize: 12 }}>{errors.otp}</p>)}
+                                <div className="relative w-full">
+                                    <input type="password" name="password" onChange={setdata2} required className={setinputclass} />
+                                    <label className={setlabelclass}>New Password</label>
+                                </div>
+                                {errors.password && (<p style={{ color: "red", fontSize: 12 }}>{errors.password}</p>)}
+                                <div className="relative w-full">
+                                    <input type="password" name="confirmPassword" onChange={setdata2} required className={setinputclass} />
+                                    <label className={setlabelclass}>Confirm Password</label>
+                                </div>
+                                {errors.confirmPassword && (<p style={{ color: "red", fontSize: 12 }}>{errors.confirmPassword}</p>)}
+                                {errors.general && (<p style={{ color: "red", fontSize: 12 }}>{errors.general}</p>)}
+                                <input type="submit" value="Reset Password" className="w-full bg-green-600 text-white py-2 rounded-lg cursor-pointer hover:bg-green-700" />
 
                             </form>
                         </div>
@@ -274,6 +290,7 @@ export default function ResetPassword() {
                             </div>
                     }
                 </div>
+            </div>
             </div>
             <Footer />
         </div>

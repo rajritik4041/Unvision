@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
 import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import { API_BASE_URL } from "@/services/api";
 // import iframe
 type UserType = {
     name: string;
@@ -26,7 +27,9 @@ export default function Contact() {
         message: "",
         email: "",
     });
-    const router = useRouter()
+    const [submitting, setSubmitting] = useState(false);
+    const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+    const router = useRouter();
     useEffect(() => {
         const fetchProfile = async () => {
             const params = new URLSearchParams(window.location.search);
@@ -35,16 +38,16 @@ export default function Contact() {
             if (urlToken) {
                 localStorage.setItem("token", urlToken);
                 setAuthTokenCookie(urlToken);
-                window.history.replaceState({}, document.title, "/profile/home");
+                window.history.replaceState({}, document.title, window.location.pathname);
             }
             const token = localStorage.getItem("token");
             if (!token) { router.push("/login"); return; }
             try {
-                const res = await fetch(`https://api.apnawebtech.online/profile/home/contactus`, { headers: { Authorization: `Bearer ${token}`, }, credentials: "include", });
+                const res = await fetch(`${API_BASE_URL}/profile/home/contactus`, { headers: { Authorization: `Bearer ${token}` }, credentials: "include" });
                 if (res.status === 401) {
                     localStorage.removeItem("token");
                     clearAuthTokenCookie();
-                    router.push("/profile/home/contactus");
+                    router.push("/login");
                     return;
                 }
                 const data = await res.json();
@@ -63,16 +66,30 @@ export default function Contact() {
         });
     };
     const SubmitedData = async () => {
-        console.log(user.email, user.name, user.message, user.subject)
-        user.email = verify.email;
-        const res = await fetch("/api/send-mail", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(user)
-        })
-    }
+        setSubmitting(true);
+        setStatusMsg(null);
+        try {
+            const payload = { ...user, email: verify.email || user.email };
+            const res = await fetch("/api/send-mail", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                setStatusMsg({ type: "error", text: data?.message || "Failed to send message." });
+                return;
+            }
+            setStatusMsg({ type: "success", text: "Message sent successfully!" });
+            setUser({ name: "", subject: "", message: "", email: "" });
+        } catch {
+            setStatusMsg({ type: "error", text: "Network error. Please try again." });
+        } finally {
+            setSubmitting(false);
+        }
+    };
     // useEffect
 
     const setinputclass = "peer  w-full  px-4 pt-6 pb-2 pr-10 rounded-xl border border-gray-300 focus:outline-none focus:ring-1 focus:ring-grey-500 focus:border-grey-500 text-sm";
@@ -100,11 +117,15 @@ export default function Contact() {
                             </div>
 
                             <div className="  mt-4">
-                                <textarea name="message" id="message" className="rounded-2xl  h-50 w-full bg-white p-4 shadow" placeholder="message"></textarea>
+                                <textarea name="message" id="message" value={user.message} onChange={handleChange} required className="rounded-2xl  h-50 w-full bg-white p-4 shadow" placeholder="message"></textarea>
                             </div>
-
+                            {statusMsg && (
+                                <p className={`mt-3 text-sm text-center ${statusMsg.type === "success" ? "text-green-700" : "text-red-600"}`}>
+                                    {statusMsg.text}
+                                </p>
+                            )}
                             <div className="text-center w-full mt-4">
-                                <input type="submit" value="Submit" className="bg-green-400 w-full rounded-lg px-3 py-2" />
+                                <input type="submit" disabled={submitting} value={submitting ? "Sending..." : "Submit"} className="bg-green-400 hover:bg-green-500 disabled:opacity-60 w-full rounded-lg px-3 py-2 cursor-pointer" />
                             </div>
                         </form>
                     </div>
