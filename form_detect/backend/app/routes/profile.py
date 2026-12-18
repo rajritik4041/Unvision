@@ -252,7 +252,12 @@ async def predict(
 
 @router.get("/history")
 async def get_history(user=Depends(verify_token)):
-    data = await history_collection.find({"user_id": str(user["_id"])}).sort("created_at", -1).to_list(length=100)
+    user_id = user.get("_id")
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user session")
+
+    uid_str = str(user_id)
+    data = await history_collection.find({"user_id": uid_str}).sort("created_at", -1).to_list(length=100)
     for item in data:
         item["_id"] = str(item["_id"])
     return data
