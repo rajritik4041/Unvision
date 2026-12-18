@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import { clearAuthTokenCookie, getAuthToken, setAuthTokenCookie } from "@/lib/auth-cookie";
 import { API_BASE_URL } from "@/services/api";
 
 type AuthUser = {
@@ -39,13 +39,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const rawToken = localStorage.getItem("token") ?? "";
-    const token = rawToken.trim();
-    const hasToken = token !== "" && token !== "undefined" && token !== "null";
+    const token = getAuthToken() ?? "";
+    const hasToken = token !== "";
     const isAuthPage = pathname === "/login" || pathname === "/signup";
 
     if (hasToken) {
-      // Cookie ko refresh karte raho taaki middleware consistently token read kare.
+      localStorage.setItem("token", token);
       setAuthTokenCookie(token);
     }
 
@@ -68,7 +67,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           window.history.replaceState({}, document.title, cleanPath);
         }
 
-        const token = localStorage.getItem("token");
+        const token = getAuthToken();
 
         // Public pages par bina token backend profile call ki zarurat nahi hai.
         if (!token) {

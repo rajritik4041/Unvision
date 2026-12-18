@@ -5,10 +5,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCloudArrowDown, faCamera, faImage } from "@fortawesome/free-solid-svg-icons";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
+import { useAuth } from "@/app/components/AuthProvider/page";
+import { getAuthToken } from "@/lib/auth-cookie";
 import { predictImage, PredictionResult } from "@/services/api";
 
 export default function ImageUpload() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -18,11 +21,12 @@ export default function ImageUpload() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.replace("/login");
+    if (authLoading) return;
+    const token = getAuthToken();
+    if (!token && !user) {
+      router.replace("/login?callbackUrl=/profile/analyze");
     }
-  }, [router]);
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     return () => {
@@ -54,9 +58,9 @@ export default function ImageUpload() {
       return;
     }
 
-    const token = localStorage.getItem("token");
+    const token = getAuthToken();
     if (!token) {
-      router.replace("/login");
+      router.replace("/login?callbackUrl=/profile/analyze");
       return;
     }
 

@@ -77,7 +77,10 @@ export default function LoginPage() {
       }
       localStorage.setItem("token", result.token);
       setAuthTokenCookie(result.token);
-      router.push("/profile/home");
+      const params = new URLSearchParams(window.location.search);
+      const cb = params.get("callbackUrl") || "";
+      const safeTarget = cb.startsWith("/") && !cb.startsWith("//") ? cb : "/profile/home";
+      router.push(safeTarget);
     } catch {
       setErrors({ general: "Server error, please try again." });
     } finally {
