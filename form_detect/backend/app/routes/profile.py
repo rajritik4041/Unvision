@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))  # default: 20MB
 MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5MB
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
-MODEL_API_BASE = os.getenv("MODEL_API_BASE", "https://model.apnawebtech.online").rstrip("/")
+MODEL_API_BASE = os.getenv("MODEL_API_BASE", "https://model-vd02.onrender.com").rstrip("/")
 MODEL_API_TOKEN = os.getenv("MODEL_API_TOKEN")
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))             # .../backend/app/routes

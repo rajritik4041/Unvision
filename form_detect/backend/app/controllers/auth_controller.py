@@ -1,4 +1,5 @@
 from datetime import datetime
+import uuid
 from fastapi.responses import RedirectResponse
 from app.config import FRONTEND_URL, IS_PRODUCTION
 from app.database.connection import db
@@ -30,10 +31,18 @@ async def handle_login(provider: str, user: dict):
     db_user = await db.users.find_one({"email": email})
 
     if not db_user:
+        base_username = email.split("@")[0]
+        existing_username = await db.users.find_one({"username": base_username})
+        unique_username = (
+            f"{base_username}_{uuid.uuid4().hex[:6]}"
+            if existing_username
+            else base_username
+        )
+
         new_user = {
             "first_name": user_data.get("first_name"),
             "last_name": user_data.get("last_name"),
-            "username": email.split("@")[0],
+            "username": unique_username,
             "email": email,
             "gender": None,
             "password": None,

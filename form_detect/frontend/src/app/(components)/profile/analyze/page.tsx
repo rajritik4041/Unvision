@@ -1,24 +1,20 @@
 "use client";
-import React, { useRef, useState } from "react";
-import axios from "axios";
-import Navbar from "@/app/components/navbar/page";
-import Footer from "@/app/components/footer/page";
-import { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { API_BASE_URL } from "@/services/api";
+import { faCloudArrowDown, faCamera, faImage } from "@fortawesome/free-solid-svg-icons";
+import Navbar from "@/app/components/navbar/page";
+import Footer from "@/app/components/footer/page";
+import { predictImage, PredictionResult } from "@/services/api";
 import { clearAuthTokenCookie } from "@/lib/auth-cookie";
-
-import { faCloudArrowDown } from "@fortawesome/free-solid-svg-icons";
 
 export default function ImageUpload() {
   const router = useRouter();
-  const api = API_BASE_URL;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [result, setResult] = useState<{ label: string; confidence: number } | null>(null);
+  const [result, setResult] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,6 +36,10 @@ export default function ImageUpload() {
   const onFileSelect = (selectedFile: File | null) => {
     setResult(null);
     setError("");
+    if (selectedFile && !selectedFile.type.startsWith("image/")) {
+      setError("Please select a valid image file (JPG, PNG, WebP).");
+      return;
+    }
     setFile(selectedFile);
     if (!selectedFile) {
       setPreviewUrl("");
@@ -49,82 +49,83 @@ export default function ImageUpload() {
   };
 
   const handleUpload = async () => {
+    if (loading) return;
     if (!file) {
       setError("Please select or capture an image first.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.replace("/login");
       return;
     }
 
     try {
       setLoading(true);
       setError("");
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
-
-      const res = await axios.post(
-        `${api}/predict`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
-
-      setResult(res.data);
+      const prediction = await predictImage(file, token);
+      setResult(prediction);
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { status?: number; data?: { message?: string; detail?: string } } };
+      const axiosErr = err as {
+        code?: string;
+        response?: { status?: number; data?: { message?: string; detail?: string } };
+      };
       if (axiosErr?.response?.status === 401) {
         localStorage.removeItem("token");
         clearAuthTokenCookie();
         router.replace("/login");
         return;
       }
+      if (axiosErr?.code === "ECONNABORTED") {
+        setError("Model inference timed out. Please try again with a smaller image.");
+        return;
+      }
       const data = axiosErr?.response?.data;
-      setError(data?.message || data?.detail || "Upload failed");
+      setError(data?.message || data?.detail || "Prediction failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div>
+    <div className="min-h-screen flex flex-col bg-[#F7FAF5] text-[#172B20]">
       <Navbar />
 
-      <div className="bg-green-200 px-3 py-6 sm:px-5 sm:py-10">
-        <div className="bg-gray-100 text-black w-full max-w-3xl mx-auto rounded-2xl p-4 sm:p-6 shadow-2xl">
-          <h1 className="text-2xl sm:text-3xl font-bold text-green-700 text-center mb-3">
-            🌿 Upload Image
-          </h1>
-          <hr className="w-full border-gray-500 border" />
-          {error && <p className="text-red-600 mt-3 text-center">{error}</p>}
+      <main className="flex-1 px-4 py-10">
+        <div className="max-w-3xl mx-auto bg-white border border-[#E2EADF] rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#172B20]">
+              AI Breed &amp; Livestock Analysis
+            </h1>
+            <p className="text-sm text-[#647568] mt-1">
+              Upload or capture an image for instant AI-powered recognition.
+            </p>
+          </div>
 
-          <div className="text-center rounded-2xl mt-5 p-4 sm:p-6 bg-white w-full shadow-xl">
-            <div className="border-2 w-full min-h-44 rounded-2xl border-dashed flex flex-col justify-center items-center p-4">
-              <FontAwesomeIcon icon={faCloudArrowDown} className="text-2xl mb-2" />
-              <p className="text-sm sm:text-base text-gray-700">
-                Choose image from gallery or capture from camera
+          {error && (
+            <p className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-center">
+              {error}
+            </p>
+          )}
+
+          <div className="border-2 border-dashed border-[#E2EADF] bg-[#F7FAF5] rounded-2xl p-6 text-center">
+            <FontAwesomeIcon icon={faCloudArrowDown} className="text-3xl text-[#1E5631] mb-3" />
+            <p className="text-sm text-[#647568]">
+              Choose an image from your device or capture directly with your camera
+            </p>
+            {file && (
+              <p className="mt-2 text-xs font-semibold text-[#123B2A] break-all">
+                Selected: {file.name}
               </p>
-              {file && (
-                <p className="mt-2 text-xs sm:text-sm text-green-700 font-medium break-all">
-                  {file.name}
-                </p>
-              )}
-            </div>
+            )}
 
             {previewUrl && (
               <div className="mt-4 flex justify-center">
                 <img
                   src={previewUrl}
-                  alt="Selected preview"
-                  className="w-full max-w-sm max-h-72 object-contain rounded-xl border"
+                  alt="Selected animal preview"
+                  className="w-full max-w-sm max-h-72 object-contain rounded-xl border border-[#E2EADF] bg-white"
                 />
               </div>
             )}
@@ -145,53 +146,65 @@ export default function ImageUpload() {
               className="hidden"
             />
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="bg-gray-800 text-white py-2 rounded-xl"
+                className="flex items-center justify-center gap-2 bg-white border border-[#E2EADF] hover:bg-[#F7FAF5] text-[#172B20] font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer"
               >
-                Choose File
+                <FontAwesomeIcon icon={faImage} className="w-4 h-4 text-[#1E5631]" />
+                Choose Image
               </button>
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="bg-emerald-700 text-white py-2 rounded-xl"
+                className="flex items-center justify-center gap-2 bg-[#1E5631] hover:bg-[#123B2A] text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer"
               >
+                <FontAwesomeIcon icon={faCamera} className="w-4 h-4" />
                 Open Camera
               </button>
             </div>
 
             <button
+              type="button"
               onClick={handleUpload}
-              className="bg-blue-500 text-white w-full sm:w-auto sm:px-10 text-base sm:text-xl py-2 mt-4 rounded-2xl disabled:opacity-60"
-              disabled={loading}
+              disabled={loading || !file}
+              className="mt-4 w-full sm:w-auto sm:px-10 py-2.5 rounded-xl bg-[#123B2A] hover:bg-[#1E5631] text-white font-semibold text-sm disabled:opacity-50 transition cursor-pointer"
             >
-              {loading ? "Uploading..." : "Upload"}
+              {loading ? "Analyzing image..." : "Run AI Analysis"}
             </button>
           </div>
+
           {result && (
-            <div className="w-full text-center">
-              <div className="text-2xl sm:text-3xl font-bold text-green-700 mt-5 mb-3 text-center">
-                🌿 Result
-              </div>
-              <hr className="w-full border-gray-500 border" />
-              <div className="w-full rounded-2xl mt-5 p-4 bg-white shadow-xl">
-                <div className="p-2 font-bold flex flex-col md:flex-row gap-4">
-                  <div className="border w-full border-dashed rounded-2xl p-3">
-                    <div className="text-xl sm:text-2xl text-center">Animal:</div>
-                    {result.label}
-                  </div>
-                  <div className="border w-full border-dashed rounded-2xl">
-                    <div className="text-xl sm:text-2xl py-1">Confidence:</div>
-                    {result.confidence}
-                  </div>
+            <div className="mt-8 pt-6 border-t border-[#E2EADF]">
+              <h2 className="text-xl font-bold text-[#172B20] text-center mb-4">
+                Prediction Result
+              </h2>
+              <div className={`grid gap-4 ${typeof result.confidence === "number" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
+                <div className="rounded-xl bg-[#F7FAF5] border border-[#E2EADF] p-4 text-center">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#647568]">
+                    Detected Breed / Label
+                  </p>
+                  <p className="text-xl font-bold text-[#123B2A] mt-1">{result.label}</p>
                 </div>
+                {typeof result.confidence === "number" && (
+                  <div className="rounded-xl bg-[#F7FAF5] border border-[#E2EADF] p-4 text-center">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#647568]">
+                      Confidence
+                    </p>
+                    <p className="text-xl font-bold text-[#1E5631] mt-1">
+                      {result.confidence <= 1
+                        ? `${(result.confidence * 100).toFixed(2)}%`
+                        : `${result.confidence.toFixed(2)}%`}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
-      </div>
+      </main>
+
       <Footer />
     </div>
   );

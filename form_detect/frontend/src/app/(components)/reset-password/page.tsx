@@ -1,298 +1,289 @@
 "use client";
 import React, { ChangeEvent, useState } from "react";
-import { useForm } from "react-hook-form";
-import Navbar from "@/app/components/navbar/page";
-import Footer from "@/app/components/footer/page";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Navbar from "@/app/components/navbar/page";
+import Footer from "@/app/components/footer/page";
 import { API_BASE_URL } from "@/services/api";
-type userType = { email: string; };
+
 type ErrorType = {
-    email?: string;
-    password?: string;
-    confirmPassword?: string;
-    otp?: string;
-    general?: string;
-    [key: string]: string | undefined;  // ⭐ important
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+  otp?: string;
+  general?: string;
+  [key: string]: string | undefined;
 };
-type VerifyType = { password: string; otp: string; confirmPassword: string; };
+
 export default function ResetPassword() {
-    const { handleSubmit } = useForm();
-    const router = useRouter();
-    const [page1, setpage1] = useState<boolean>(false)
-    const [page2, setpage2] = useState<boolean>(false)
-    const [page3, setpage3] = useState<boolean>(false)
-    const [page4, setpage4] = useState<boolean>(false)
-    const [page5, setpage5] = useState<boolean>(false)
-    const [loading1, setloading1] = useState<boolean>(false)
-    const [loading2, setloading2] = useState<boolean>(false)
-    const [loading3, setloading3] = useState<boolean>(false)
-    const [loading4, setloading4] = useState<boolean>(false)
-    const [errors, setErrors] = useState<ErrorType>({});
-    const [errors2, setErrors2] = useState<ErrorType>({});
-    const [user, setUser] = useState<userType>({
-        email: "",
-    });
-    const [verify, setVerify] = useState<VerifyType>({
-        password: "", confirmPassword: "", otp: ""
-    });
-    const [otp, setOtp] = useState<string>("");
+  const router = useRouter();
+  const [mode, setMode] = useState<"menu" | "otp-email" | "otp-verify" | "link-email" | "link-sent">("menu");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<ErrorType>({});
+  const [successMsg, setSuccessMsg] = useState("");
 
-    const setdata = (e: ChangeEvent<HTMLInputElement>) => {
-        setUser({ ...user, [e.target.name]: e.target.value });
-        setErrors((prev) => ({ ...prev, [e.target.name]: "", }));
-    };
-
-    const setdata2 = (e: ChangeEvent<HTMLInputElement>) => {
-        setVerify({ ...verify, [e.target.name]: e.target.value });
-        setErrors((prev) => ({ ...prev, [e.target.name]: "", }));
-    };
-    const SubmitData1 = async () => {
-        try {
-            setErrors({});
-            const email = user.email;
-            if (!email || email.trim() === "") {
-                setErrors({ general: "Please enter email first" });
-                return;
-            }
-            const res = await fetch("/api/reset-mail-otp", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email }),
-                credentials: "include",
-            });
-            const result = await res.json();
-            if (res.status === 429) {
-                setErrors({ general: result.message });
-                return;
-            }
-            if (!result.success) {
-                const errorObj: ErrorType = {};
-                if (result.errors && Array.isArray(result.errors)) {
-                    result.errors.forEach((err: any) => {
-                        if (err.path) {
-                            errorObj[err.path as keyof ErrorType] = err.msg;
-                        }
-                    });
-                }
-                if (!result.errors && result.message) {
-                    errorObj.general = result.message;
-                }
-                setErrors(errorObj);
-                return;
-            }
-            if (result.success) {
-                setpage1(false)
-                setpage3(true)
-            }
-        } catch (error) {
-            console.log("Fetch Error:", error);
-        }
-
-    };
-
-
-    const SetClick1 = async () => {
-        setpage2(false)
-        setpage1(true)
-        setpage5(true)
-    }
-    const SetClick2 = async () => {
-        setpage1(false)
-        setpage2(true)
-        setpage4(true)
+  const sendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrors({});
+    if (!email.trim()) {
+      setErrors({ general: "Please enter your email first." });
+      return;
     }
 
-    const SubmitData2 = async () => {
-        try {
-            setErrors({});
-            const email = user.email;
-            if (!email || email.trim() === "") {
-                setErrors({ general: "Please enter email first" });
-                return;
-            }
-            const res = await fetch("/api/reset-mail-link", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email }),
-                credentials: "include",
-            });
-            const result = await res.json();
-            if (!result.success) {
-                const errorObj: ErrorType = {};
-                if (result.errors && Array.isArray(result.errors)) {
-                    result.errors.forEach((err: any) => {
-                        if (err.path) {
-                            errorObj[err.path as keyof ErrorType] = err.msg;
-                        }
-                    });
-                }
-                if (!result.errors && result.message) {
-                    errorObj.general = result.message;
-                }
-                setErrors(errorObj);
-                return;
-            }
-            if (result.success) {
-                setpage2(false)
-            }
-        } catch (error) {
-            console.log("Fetch Error:", error);
-        }
-
-    };
-
-    const setsubmitedpassword = async () => {
-        try {
-            const email = user.email;
-
-            const res = await fetch(`${API_BASE_URL}/reset-password`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    email: email,
-                    otp: verify.otp,
-                    password: verify.password,
-                    confirmPassword: verify.confirmPassword
-                })
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                const errorObj: ErrorType = {};
-                if (data?.detail) {
-                    if (Array.isArray(data.detail)) {
-                        data.detail.forEach((err: any) => {
-                            const field = err.loc?.[1];
-                            if (field) {
-                                errorObj[field] = err.msg.replace("Value error, ", "");
-                            }
-                        });
-                    } else if (typeof data.detail === "object") {
-                        Object.keys(data.detail).forEach((key) => {
-                            errorObj[key] = data.detail[key];
-                        });
-                    } else if (typeof data.detail === "string") {
-                        errorObj["general"] = data.detail.replace("Value error, ", "");
-                    } else {
-                        errorObj["general"] = "Something went wrong";
-                    }
-                }
-
-                setErrors(errorObj);
-            }
-            else {
-                alert("Reset Password Succeefully"); router.push("/login");
-            }
-            console.log(data);
-        }
-        catch (err) {
-            console.log("ERROR:", err);
-        }
+    try {
+      setSubmitting(true);
+      const res = await fetch("/api/reset-mail-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        credentials: "include",
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        setErrors({ general: result.message || "Failed to send OTP." });
+        return;
+      }
+      setMode("otp-verify");
+    } catch {
+      setErrors({ general: "Network error. Please try again." });
+    } finally {
+      setSubmitting(false);
     }
-    const setinputclass = "peer  w-full  px-4 pt-6 pb-2 pr-10  rounded-xl border border-gray-300 focus:outline-none focus:ring-1 focus:ring-grey-500 focus:border-grey-500 text-sm";
-    const setlabelclass =
-        "absolute left-4 top-3 text-gray-500 text-sm transition-all duration-200 pointer-events-none peer-focus:top-1 peer-focus:text-xs peer-focus:text-black-700 peer-valid:top-1 peer-valid:text-xs";
-    return (
+  };
 
-        <div className="bg-green-100 text-black min-h-screen flex flex-col justify-between">
-            <Navbar />
-            <div className="flex justify-center items-center py-12 px-4">
-            <div className="border-2 max-h-fit rounded-2xl shadow-xl p-8 w-full max-w-md bg-white ">
-                <div className="text-center mb-6 text-green-700 text-2xl  font-extrabold">🌿 Reset Password</div>
-                <div className=" mt-9 " >
+  const sendLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrors({});
+    if (!email.trim()) {
+      setErrors({ general: "Please enter your email first." });
+      return;
+    }
 
-                    {page1 ? <div className=" text-black ">
-                        <form onSubmit={handleSubmit(SubmitData1)} className="w-full" >
-                            <div className="relative w-full mt-4 ">
-                                <input type="email" name="email" onChange={setdata} required className={setinputclass} />
-                                <label htmlFor="email" className={setlabelclass} >  Email : </label>
-                            </div>
-                            {errors.general && (<p style={{ color: "red", textAlign: "center" }}> {errors.general} </p>)}
-                            <div className="text-center w-full flex justify-around ">
-                                <div className=" text-black-700 w-fit text-center bg-green-500 mt-4 rounded-lg py-1 px-3" >
-                                    <Link href="/login">
-                                        &nbsp; Back  &nbsp;</Link></div>
-                                <input type="submit" value="Submit" className=" text-black-700 w-fit text-center bg-green-500 mt-4 rounded-lg py-1 px-3" />
-                            </div>
-                        </form>
-                    </div> : page3 ? <div className="w-full">
-                        <div>
-                            <form onSubmit={handleSubmit(setsubmitedpassword)} className="space-y-4">
-                                <p className="text-sm text-gray-700 font-medium">{user.email}</p>
+    try {
+      setSubmitting(true);
+      const res = await fetch("/api/reset-mail-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        credentials: "include",
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        setErrors({ general: result.message || "Failed to send reset link." });
+        return;
+      }
+      setMode("link-sent");
+    } catch {
+      setErrors({ general: "Network error. Please try again." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-                                <div className="relative w-full">
-                                    <input type="number" name="otp" onChange={setdata2} required className={setinputclass} />
-                                    <label className={setlabelclass}>OTP</label>
-                                </div>
-                                {errors.otp && (<p style={{ color: "red", fontSize: 12 }}>{errors.otp}</p>)}
-                                <div className="relative w-full">
-                                    <input type="password" name="password" onChange={setdata2} required className={setinputclass} />
-                                    <label className={setlabelclass}>New Password</label>
-                                </div>
-                                {errors.password && (<p style={{ color: "red", fontSize: 12 }}>{errors.password}</p>)}
-                                <div className="relative w-full">
-                                    <input type="password" name="confirmPassword" onChange={setdata2} required className={setinputclass} />
-                                    <label className={setlabelclass}>Confirm Password</label>
-                                </div>
-                                {errors.confirmPassword && (<p style={{ color: "red", fontSize: 12 }}>{errors.confirmPassword}</p>)}
-                                {errors.general && (<p style={{ color: "red", fontSize: 12 }}>{errors.general}</p>)}
-                                <input type="submit" value="Reset Password" className="w-full bg-green-600 text-white py-2 rounded-lg cursor-pointer hover:bg-green-700" />
+  const submitOtpReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrors({});
+    setSuccessMsg("");
 
-                            </form>
-                        </div>
-                    </div> :
-                        page4 ?
-                            <div>
+    try {
+      setSubmitting(true);
+      const res = await fetch(`${API_BASE_URL}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp, password, confirmPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errorObj: ErrorType = {};
+        if (data?.detail) {
+          if (Array.isArray(data.detail)) {
+            data.detail.forEach((err: { loc?: string[]; msg?: string }) => {
+              const field = err.loc?.[1];
+              if (field && err.msg) errorObj[field] = err.msg.replace("Value error, ", "");
+            });
+          } else if (typeof data.detail === "object") {
+            Object.keys(data.detail).forEach((k) => {
+              errorObj[k] = data.detail[k];
+            });
+          } else if (typeof data.detail === "string") {
+            errorObj.general = data.detail.replace("Value error, ", "");
+          }
+        }
+        setErrors(errorObj);
+        return;
+      }
 
-                            </div> : <div>
-                                <div className=" bg-green-400 text-center h-10 w-60  rounded-md pt-2">
-                                    <div className=" ">
-                                        <button onClick={SetClick1}>Reset Password Using OTP </button> <br />
-                                    </div>
-                                </div> </div>
+      setSuccessMsg("Password reset successfully! Redirecting to login...");
+      setTimeout(() => router.push("/login"), 1200);
+    } catch {
+      setErrors({ general: "Server error. Please try again." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-                    }
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F7FAF7] text-[#172B20]">
+      <Navbar />
 
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="unvision-card w-full max-w-md p-6 sm:p-8">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold text-[#14532D]">Reset Password</h1>
+            <p className="text-sm text-[#647568] mt-1">
+              Choose how you would like to recover your account.
+            </p>
+          </div>
 
-
-
-
-                    {page2 ?
-                        <div>
-                            <div className="w-full text-black ">
-                                <form onSubmit={handleSubmit(SubmitData2)} className="w-full">
-                                    <div className="relative w-full mt-4 ">
-                                        <input type="email" name="email" onChange={setdata} required className={setinputclass} />
-                                        <label htmlFor="email" className={setlabelclass} >Email : </label>
-                                    </div>
-                                    {errors.general && (<p style={{ color: "red", textAlign: "center" }}> {errors.general} </p>)}
-                                    <div className="text-center w-full flex justify-around ">
-                                        <div className=" text-black-700 w-fit text-center bg-green-500 mt-4 rounded-lg py-1 px-3" >
-                                            <Link href="/login">
-                                                &nbsp; Back  &nbsp;</Link></div>
-                                        <input type="submit" value="Submit" className=" text-black-700 w-fit text-center bg-green-500 mt-4 rounded-lg py-1 px-3" /></div>
-                                </form>
-
-                            </div>
-                        </div> :
-                        page5 ?
-
-                            <div></div>
-                            :
-                            <div>
-                                <div className="bg-yellow-400-400 text-center text-white pt-1  mt-6 bg-green-700 h-11 w-60 rounded-md border-2 ">
-                                    <div  >
-                                        <button onClick={SetClick2}>Reset Password Using Link</button> <br />
-                                    </div>
-                                </div>
-                            </div>
-                    }
-                </div>
+          {mode === "menu" && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrors({});
+                  setMode("otp-email");
+                }}
+                className="btn-primary w-full text-sm"
+              >
+                Reset Password Using OTP
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrors({});
+                  setMode("link-email");
+                }}
+                className="btn-secondary w-full text-sm"
+              >
+                Reset Password Using Email Link
+              </button>
+              <div className="pt-2 text-center">
+                <Link href="/login" className="text-xs font-semibold text-[#166534] hover:underline">
+                  Back to Login
+                </Link>
+              </div>
             </div>
+          )}
+
+          {(mode === "otp-email" || mode === "link-email") && (
+            <form onSubmit={mode === "otp-email" ? sendOtp : sendLink} className="space-y-4">
+              <div>
+                <label htmlFor="reset-email" className="block text-xs font-semibold mb-1.5">
+                  Account Email
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  value={email}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+                  required
+                  placeholder="you@example.com"
+                  className="unvision-input"
+                />
+              </div>
+
+              {errors.general && (
+                <p className="text-xs text-[#DC2626] bg-red-50 rounded-lg px-3 py-2">{errors.general}</p>
+              )}
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMode("menu")}
+                  className="btn-outline text-sm"
+                >
+                  Back
+                </button>
+                <button type="submit" disabled={submitting} className="btn-primary flex-1 text-sm">
+                  {submitting ? "Sending..." : mode === "otp-email" ? "Send OTP" : "Send Reset Link"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mode === "otp-verify" && (
+            <form onSubmit={submitOtpReset} className="space-y-4">
+              <p className="text-xs text-[#647568] bg-[#F7FAF7] border border-[#E2EADF] rounded-lg px-3 py-2">
+                OTP sent to <span className="font-semibold text-[#172B20]">{email}</span>
+              </p>
+
+              <div>
+                <label htmlFor="otp" className="block text-xs font-semibold mb-1.5">OTP</label>
+                <input
+                  id="otp"
+                  type="number"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  required
+                  className="unvision-input"
+                />
+                {errors.otp && <p className="text-xs text-[#DC2626] mt-1">{errors.otp}</p>}
+              </div>
+
+              <div>
+                <label htmlFor="password" className="block text-xs font-semibold mb-1.5">New Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="unvision-input"
+                />
+                {errors.password && <p className="text-xs text-[#DC2626] mt-1">{errors.password}</p>}
+              </div>
+
+              <div>
+                <label htmlFor="confirmPassword" className="block text-xs font-semibold mb-1.5">Confirm Password</label>
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className="unvision-input"
+                />
+                {errors.confirmPassword && (
+                  <p className="text-xs text-[#DC2626] mt-1">{errors.confirmPassword}</p>
+                )}
+              </div>
+
+              {errors.general && (
+                <p className="text-xs text-[#DC2626] bg-red-50 rounded-lg px-3 py-2">{errors.general}</p>
+              )}
+              {successMsg && (
+                <p className="text-xs text-[#14532D] bg-[#DCFCE7] rounded-lg px-3 py-2 font-semibold">
+                  {successMsg}
+                </p>
+              )}
+
+              <button type="submit" disabled={submitting} className="btn-primary w-full text-sm">
+                {submitting ? "Updating..." : "Reset Password"}
+              </button>
+            </form>
+          )}
+
+          {mode === "link-sent" && (
+            <div className="text-center space-y-4">
+              <p className="text-sm text-[#14532D] bg-[#DCFCE7] rounded-xl p-4 font-medium">
+                A password reset link has been sent to <b>{email}</b>. Please check your inbox.
+              </p>
+              <Link href="/login" className="btn-primary inline-block text-sm">
+                Return to Login
+              </Link>
             </div>
-            <Footer />
+          )}
         </div>
-    );
+      </main>
+
+      <Footer />
+    </div>
+  );
 }

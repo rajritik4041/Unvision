@@ -35,9 +35,9 @@ export default function Update() {
     const [saving, setSaving] = useState(false);
     const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    const [countries, setCountries] = useState<any[]>([]);
-    const [states, setStates] = useState<any[]>([]);
-    const [cities, setCities] = useState<any[]>([]);
+    const [countries, setCountries] = useState<ReturnType<typeof Country.getAllCountries>>([]);
+    const [states, setStates] = useState<ReturnType<typeof State.getStatesOfCountry>>([]);
+    const [cities, setCities] = useState<ReturnType<typeof City.getCitiesOfState>>([]);
 
     useEffect(() => {
         setCountries(Country.getAllCountries());
@@ -89,7 +89,7 @@ export default function Update() {
         setData((prev) => {
             if (!prev) return prev;
 
-            let updated = { ...prev, [name]: value };
+            const updated = { ...prev, [name]: value };
 
             // 🔥 Reset state & city when country changes
             if (name === "country") {
@@ -171,99 +171,102 @@ export default function Update() {
     };
 
     return (
-        <div className=" h-full bg-green-100">
+        <div className="min-h-screen flex flex-col bg-[#F7FAF7] text-[#172B20]">
             <Navbar />
 
-            <div className="p-5 text-center ">
+            <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-10">
+                <div className="unvision-card p-6 sm:p-8">
+                    <h1 className="text-2xl font-bold text-[#14532D] text-center mb-6">
+                        Profile Settings
+                    </h1>
 
-                <div className="text-center w-full flex justify-center  items-center pt-4">
-                    {user && (
-                        <div className="  rounded-full bg-white  flex justify-center  items-center  ">
+                    <div className="flex flex-col items-center mb-6">
+                        {user && (
                             <img
                                 src={resolveAssetUrl(data?.profilePic || user?.profilePic)}
-                                className=" object-cover rounded-full w-40 h-40 "
+                                className="object-cover rounded-full w-32 h-32 border-2 border-[#E2EADF]"
                                 alt="profile"
                             />
-                        </div>
-                    )}
-                </div>
-
-
-                {loading ? (
-                    <p>Loading...</p>
-                ) : data ? (
-                    <form onSubmit={SubmitUpdateData} className="space-y-3 pt-2">
-
-                        <label className="cursor-pointer inline-block text-black font-bold mb-8 ">
-                            <FontAwesomeIcon icon={faPenToSquare} className="text-xl text-blue-500" />
-                            EDIT PROFILE
+                        )}
+                        <label className="mt-3 cursor-pointer inline-flex items-center gap-2 text-xs font-semibold text-[#14532D] bg-[#DCFCE7] hover:bg-[#bbf7d0] px-4 py-2 rounded-xl transition">
+                            <FontAwesomeIcon icon={faPenToSquare} />
+                            Change Photo
                             <input
                                 type="file"
                                 accept="image/*"
                                 onChange={handleImageChange}
-                                className="hidden "
+                                className="hidden"
                             />
                         </label>
+                    </div>
 
-                        <div className="w-full grid md:grid-cols-2 gap-6 grid-cols-1 ">
+                {loading ? (
+                    <p className="text-center text-sm text-[#647568]">Loading profile...</p>
+                ) : data ? (
+                    <form onSubmit={SubmitUpdateData} className="space-y-4">
+                        <div className="w-full grid md:grid-cols-2 gap-4 grid-cols-1">
                             <input
                                 type="text"
                                 name="first_name"
+                                placeholder="First Name"
                                 value={data.first_name || ""}
                                 onChange={UpdateSetData}
-                                className="p-2 mb-2 w-full  text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             />
 
                             <input
                                 type="text"
                                 name="last_name"
+                                placeholder="Last Name"
                                 value={data.last_name || ""}
                                 onChange={UpdateSetData}
-                                className="p-2  mb-2 w-full  text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             />
                         </div>
-                        <div className="w-full grid md:grid-cols-2 gap-6 grid-cols-1">
+                        <div className="w-full grid md:grid-cols-2 gap-4 grid-cols-1">
                             <input
                                 type="text"
                                 name="username"
+                                placeholder="Username"
                                 value={data.username || ""}
                                 onChange={UpdateSetData}
-                                className="p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             />
-
 
                             <input
                                 type="text"
                                 name="Bio"
                                 value={data.Bio || ""}
                                 onChange={UpdateSetData}
-                                className="p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                                 placeholder="Enter Bio"
                             />
                         </div>
-                        <div className="w-full grid md:grid-cols-2 gap-6 grid-cols-1">
+                        <div className="w-full grid md:grid-cols-2 gap-4 grid-cols-1">
                             <input
                                 type="text"
                                 name="date_of_birth"
+                                placeholder="YYYY-MM-DD"
                                 value={data.date_of_birth || ""}
                                 onChange={UpdateSetData}
-                                className="p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             />
 
                             <input
                                 type="number"
                                 name="age"
+                                placeholder="Age"
                                 value={data.age || ""}
                                 onChange={UpdateSetData}
-                                className="p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             />
                         </div>
-                        <div className="w-full grid md:grid-cols-2 gap-6 grid-cols-1">
+                        <div className="w-full grid md:grid-cols-2 gap-4 grid-cols-1">
                             <select
                                 name="country"
                                 value={data.country || ""}
                                 onChange={UpdateSetData}
-                                className=" p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             >
                                 <option value="">Select Country</option>
                                 {countries.map((c) => (
@@ -277,7 +280,7 @@ export default function Update() {
                                 name="state"
                                 value={data.state || ""}
                                 onChange={UpdateSetData}
-                                className=" p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             >
                                 <option value="">Select State</option>
                                 {states.map((s, index) => (
@@ -287,13 +290,12 @@ export default function Update() {
                                 ))}
                             </select>
                         </div>
-                        <div className="w-full grid md:grid-cols-2 gap-6 grid-cols-1">
-
+                        <div className="w-full grid md:grid-cols-2 gap-4 grid-cols-1">
                             <select
                                 name="city"
                                 value={data.city || ""}
                                 onChange={UpdateSetData}
-                                className=" p-2  w-full  mb-2 text-black rounded-lg bg-white shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             >
                                 <option value="">Select City</option>
                                 {cities.map((c, index) => (
@@ -307,7 +309,7 @@ export default function Update() {
                                 name="gender"
                                 value={data.gender || ""}
                                 onChange={UpdateSetData}
-                                className=" p-2  w-full  mb-2 text-black rounded-lg bg-white  shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2"
+                                className="unvision-input"
                             >
                                 <option value="">Select Gender</option>
                                 <option value="Male">Male</option>
@@ -316,25 +318,26 @@ export default function Update() {
                             </select>
                         </div>
                         {statusMsg && (
-                            <p className={statusMsg.type === "success" ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+                            <p className={`text-sm text-center rounded-lg px-3 py-2 ${statusMsg.type === "success" ? "bg-[#DCFCE7] text-[#14532D] font-semibold" : "bg-red-50 text-[#DC2626] font-semibold"}`}>
                                 {statusMsg.text}
                             </p>
                         )}
-                        <div className="p-4 m-7">
+                        <div className="pt-2 flex justify-center">
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center gap-2 text-black font-semibold rounded-lg px-8 bg-white py-3 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 disabled:opacity-60 cursor-pointer"
+                                className="btn-primary inline-flex items-center gap-2 text-sm"
                             >
                                 <FontAwesomeIcon icon={faMarker} />
-                                {saving ? "Updating..." : "Update"}
+                                {saving ? "Updating..." : "Save Changes"}
                             </button>
                         </div>
                     </form>
                 ) : (
-                    <p className="text-black b shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2">No user</p>
+                    <p className="text-center text-sm text-[#647568]">No user profile found.</p>
                 )}
-            </div>
+                </div>
+            </main>
             <Footer />
         </div>
     );

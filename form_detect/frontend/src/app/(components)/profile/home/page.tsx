@@ -1,35 +1,86 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { usePathname } from "next/navigation";
-import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
+import Image from "next/image";
+import Link from "next/link";
+import { setAuthTokenCookie, clearAuthTokenCookie } from "@/lib/auth-cookie";
 import { API_BASE_URL } from "@/services/api";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
-import Link from "next/link";
 import ChatBot from "../ChatBot/page";
-type Learn = {
-  icon: string;
-  title: string;
-  description: string;
-};
-type Features = {
-  title: string;
-  description: string;
-};
-type testimonials = {
-  message: string;
-  name: string;
-  role: string;
-}
-export default function Profile() {
+
+const steps = [
+  {
+    icon: "📷",
+    title: "1. Capture",
+    description: "Farmer snaps or uploads a photo of the animal",
+  },
+  {
+    icon: "🔎",
+    title: "2. Classify",
+    description: "AI model analyzes breed traits in seconds",
+  },
+  {
+    icon: "📋",
+    title: "3. Report",
+    description: "Receive breed info, confidence, and saved history",
+  },
+];
+
+const features = [
+  {
+    title: "Accurate Breed Recognition",
+    description: "Identifies animal breeds using color, body shape, horns, and facial features.",
+  },
+  {
+    title: "Breed-Specific Guidance",
+    description: "Provides insights like milk production estimates, feeding guidance, and care tips.",
+  },
+  {
+    title: "Lightweight & Fast",
+    description: "Optimized for rural connections with fast image compression and cloud inference.",
+  },
+  {
+    title: "Cloud History & Reports",
+    description: "Stores predictions in your account for farm records and government schemes.",
+  },
+  {
+    title: "Self-Improving AI",
+    description: "Continuously improves accuracy with modern livestock datasets.",
+  },
+  {
+    title: "Designed for Farmers",
+    description: "Clean, high-contrast interface built for everyday farm use.",
+  },
+];
+
+const testimonials = [
+  {
+    message: "This technology has significantly improved our dairy business operations.",
+    name: "Ramesh Yadav",
+    role: "Dairy Farmer",
+  },
+  {
+    message: "The breed recognition is very accurate, and the workflow is effortless.",
+    name: "Suresh Kumar",
+    role: "Livestock Manager",
+  },
+  {
+    message: "We no longer need to rely on specialists just to identify animal breeds.",
+    name: "Pooja Singh",
+    role: "Farm Owner",
+  },
+  {
+    message: "Simple interface and fast results make it practical for rural farmers.",
+    name: "Sunita Devi",
+    role: "Small-Scale Farmer",
+  },
+];
+
+export default function ProfileHome() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<{ first_name?: string } | null>(null);
 
-
-  const api = API_BASE_URL;
-  const pathname = usePathname();
   useEffect(() => {
     const fetchProfile = async () => {
       const params = new URLSearchParams(window.location.search);
@@ -40,13 +91,17 @@ export default function Profile() {
         setAuthTokenCookie(urlToken);
         window.history.replaceState({}, document.title, "/profile/home");
       }
+
       const token = localStorage.getItem("token");
       try {
         const headers: HeadersInit = {};
         if (token) {
           headers.Authorization = `Bearer ${token}`;
         }
-        const res = await fetch(`${api}/profile/home`, { headers, credentials: "include" });
+        const res = await fetch(`${API_BASE_URL}/profile/home`, {
+          headers,
+          credentials: "include",
+        });
         if (res.status === 401) {
           localStorage.removeItem("token");
           clearAuthTokenCookie();
@@ -54,307 +109,131 @@ export default function Profile() {
           return;
         }
         const data = await res.json();
-        if (data.success) { setUser(data.user); }
+        if (data?.success) {
+          setUser(data.user);
+        }
+      } catch (err) {
+        console.error(err);
       }
-      catch (err) { console.error(err); }
-      finally { setLoading(false); }
     };
     fetchProfile();
-  }, [api, router]);
+  }, [router]);
 
-
-  const handleLogout = async () => {
-    try {
-      await fetch(`${api}/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-      await fetch("/api/logout", { method: "POST" });
-      localStorage.removeItem("token");
-      clearAuthTokenCookie();
-      window.location.href = "/login";
-    } catch (err) {
-      console.error("Logout error:", err);
-      localStorage.removeItem("token");
-      clearAuthTokenCookie();
-      window.location.href = "/login";
-    }
-  };
-
-  const details: Learn[] = [
-    {
-      icon: "📷",
-      title: "1. Capture",
-      description: "Farmer snaps a photo of the animal",
-    },
-    {
-      icon: "🔎",
-      title: "2. Classify",
-      description: "Lightweight AI analyzes on cloud device",
-    },
-    {
-      icon: "📋",
-      title: "3. Report",
-      description: "Receive breed info and expert tips",
-    },
-  ];
-  const Featuresdata: Features[] = [
-    {
-      title: "Accurate Breed Recognition",
-      description: "Identifies animal breeds using color, body shape, horns, and facial features.",
-    },
-    {
-      title: "Breed-Specific Guidance",
-      description: "Provides insights like milk production estimates, feeding recommendations, and disease risks.",
-    },
-    {
-      title: "Lightweight & Offline-Friendly",
-      description: "Optimized for low-end devices and supports offline usage with cached results.",
-    },
-    {
-      title: "Data Storage & Reports ",
-      description: " Securely stores data in the cloud for insurance and government scheme support.",
-    }, {
-      title: "Self-Improving AI",
-      description: " Continuously improves accuracy by learning from farmer-uploaded images.",
-    }, {
-      title: "Designed for Farmers",
-      description: "Simple design with large icons and support for local languages.",
-    },
-  ];
-const testimonials: testimonials[] = [
-  {
-    message: "This technology has significantly improved our dairy business operations.",
-    name: "Ramesh Yadav",
-    role: "Dairy Farmer"
-  },
-  {
-    message: "The breed recognition is very accurate, and the disease detection feature is extremely helpful.",
-    name: "Suresh Kumar",
-    role: "Livestock Manager"
-  },
-  {
-    message: "We no longer need to rely on experts for identifying animal breeds.",
-    name: "Pooja Singh",
-    role: "Farm Owner"
-  },
-  {
-    message: "The milk yield estimation feature is very useful for planning and management.",
-    name: "Amit Verma",
-    role: "Dairy Entrepreneur"
-  },
-  {
-    message: "Simple interface and fast results make it perfect for rural farmers.",
-    name: "Sunita Devi",
-    role: "Small-Scale Farmer"
-  },
-  {
-    message: "The offline mode works well, which is very important for rural areas.",
-    name: "Rajesh Patel",
-    role: "Cattle Breeder"
-  }
-];  return (
-    <div className="bg-green-100 w-full min-h-screen">
+  return (
+    <div className="bg-[#F7FAF5] text-[#172B20] w-full min-h-screen flex flex-col">
       <Navbar />
       <ChatBot />
-      <div>
-        <div className="w-full bg-gradient-to-r from-green-400 via-green-500 to-green-700 min-h-96 text-center px-3 flex justify-center flex-1 flex-col ">
-          <h1 className="text-white font-bold sm:text-5xl md:text-6xl lg:text-7xl text-4xl ">Welcome to Unvision</h1>
-          <p className="font-normal mt-4 text-white text-xl md:text-2xl ">AI-Powered Image-Based Animal Recognition System</p>
-          <Link href="/profile/analyze" className="w-full flex justify-center mt-6">
-            <div className="bg-green-400 font-bold text-black w-fit rounded-md text-xl py-1 px-2">
-              Upload Image
-            </div>
-          </Link>
-        </div>
-      </div>
-      <div className="mt-4 p-4 h-full  w-full">
-        <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">Learn How It Works</div>
-        <div className="grid md:grid-cols-3 grid-cols-1 gap-6 max-w-6xl mx-auto">
-          {details.map((item, index) => (
-            <div key={index} className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2 hover:[&>h3]:text-green-400"             >
-              <div className="flex justify-center items-center w-16 h-16 mx-auto rounded-full bg-green-100 text-green-600 text-3xl mb-4 group-hover:scale-110 transition"> {item.icon}      </div>
-              <h3 className="text-xl font-semibold text-center mb-2">  {item.title} </h3>
-              <p className="text-gray-600 text-center text-lg leading-relaxed">     {item.description}  </p>
-            </div>
-          ))}
 
-        </div>
+      <main className="flex-1">
+        {/* Dashboard Hero */}
+        <section className="relative w-full min-h-[380px] flex items-center justify-center overflow-hidden bg-[#123B2A]">
+          <Image
+            src="/images/1.webp"
+            alt="Unvision Livestock Dashboard"
+            fill
+            priority
+            fetchPriority="high"
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-[#123B2A]/75" aria-hidden="true" />
 
-      </div>
-      {/* <div className="w-full  rounded-2xl p-4 mt-6">
-          <div className="flex justify-center font-bold text-2xl mb-4">
-          🟠 IMAGES / VISUALS
-        </div>
-        <div className="bg-white rounded-2xl p-4">
-        
-        <div className="grid  md:grid-cols-2 grid-cols-1">
-          <div>
-            <div className="md:hidden flex justify-center ">
-              <img className="w-20 h-20" src="/uploads/1774162406698-235665008.png" alt="" />
+          <div className="relative z-10 max-w-4xl mx-auto px-4 py-14 text-center text-white">
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight">
+              Welcome{user?.first_name ? `, ${user.first_name}` : " to Unvision"}
+            </h1>
+            <p className="mt-3 text-base sm:text-xl text-white/85">
+              AI-Powered Image-Based Animal Recognition System
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-4">
+              <Link
+                href="/profile/analyze"
+                className="px-6 py-3 rounded-xl bg-[#A3D977] text-[#123B2A] font-semibold text-sm sm:text-base hover:bg-[#95ce66] transition shadow-sm"
+              >
+                Upload Image to Analyze
+              </Link>
+              <Link
+                href="/profile/history"
+                className="px-6 py-3 rounded-xl bg-white/10 text-white font-semibold text-sm sm:text-base border border-white/25 hover:bg-white/20 transition"
+              >
+                View History
+              </Link>
             </div>
-            <div className=" flex flex-1 flex-col justify-center md:items-baseline items-center mt-4">
-              <div className="text-xl ">
-                <ul className="list-disc text-left   pl-5 space-y-1" >
-                <li>
-                  Animals breed samples
-                </li>
-                <li>
-                  Detection results UI
-                </li>
-                <li>
-                  Dashboard preview
-                </li>
-              </ul>
-              <div>
-                👉 Purpose: grab attention + build trust
-              </div>
-              </div>
-            </div>
-
           </div>
-          <div className="md:block hidden">
-            <img className="w-20 h-20" src="/uploads/1774162406698-235665008.png" alt="" />
-          </div>
-        </div>
-        </div>
-      </div> */}
-      <div>
-        <div className="mt-4 p-4 h-full  w-full">
-          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">What Farmers Say</div>
-          <div className="grid md:grid-cols-2 grid-cols-1 gap-6 max-w-6xl h-full mx-auto">
-            {Featuresdata.map((item, index) => (
-              <div key={index} className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2  hover:[&>h3]:text-green-400">
-                <h3 className="lg:text-2xl  text-xl font-bold text-center my-2"> {item.title} </h3>
-                <p className="text-gray-600 text-center text-lg  leading-relaxed"> {item.description} </p>
+        </section>
+
+        {/* How It Works */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <h2 className="text-2xl sm:text-4xl font-bold text-center text-[#172B20] mb-8">
+            Learn How It Works
+          </h2>
+          <div className="grid md:grid-cols-3 grid-cols-1 gap-6">
+            {steps.map((item, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-2xl p-6 border border-[#E2EADF] shadow-sm hover:shadow-md transition"
+              >
+                <div className="flex justify-center items-center w-14 h-14 mx-auto rounded-xl bg-[#F7FAF5] border border-[#E2EADF] text-2xl mb-4">
+                  {item.icon}
+                </div>
+                <h3 className="text-lg font-semibold text-center text-[#172B20] mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-[#647568] text-center text-sm leading-relaxed">
+                  {item.description}
+                </p>
               </div>
             ))}
           </div>
-        </div>
-      </div>
-      <div>
-        <div className="mt-4 p-4 h-full  w-full">
-          <div className="font-bold lg:text-6xl sm:text-4xl text-2xl text-center mt-2 mb-6">What Farmers Say</div>
-          <div className="grid md:grid-cols-2 grid-cols-1 gap-6 max-w-6xl h-full mx-auto">
+        </section>
+
+        {/* Features */}
+        <section className="bg-white border-y border-[#E2EADF] py-14">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="text-2xl sm:text-4xl font-bold text-center text-[#172B20] mb-8">
+              Features &amp; Benefits
+            </h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 grid-cols-1 gap-6">
+              {features.map((item, index) => (
+                <div
+                  key={index}
+                  className="bg-[#F7FAF5] rounded-2xl p-6 border border-[#E2EADF]"
+                >
+                  <h3 className="text-lg font-semibold text-[#172B20] mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-[#647568] text-sm leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Testimonials */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <h2 className="text-2xl sm:text-4xl font-bold text-center text-[#172B20] mb-8">
+            What Farmers Say
+          </h2>
+          <div className="grid md:grid-cols-2 grid-cols-1 gap-6">
             {testimonials.map((item, index) => (
-              <div key={index} className="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-2  hover:[&>h3]:text-green-400">
-                <p className="text-gray-600 text-justify text-lg  leading-relaxed"> "{item.message}" </p>
-                <h3 className=" text-xl font-semibold text-left my-2  "> {item.name} </h3>
-                <p className="text-gray-600 text-left text-lg  leading-0"> {item.role} </p>
+              <div
+                key={index}
+                className="bg-white rounded-2xl p-6 border border-[#E2EADF] shadow-sm"
+              >
+                <p className="text-[#172B20] text-base leading-relaxed mb-4">
+                  &ldquo;{item.message}&rdquo;
+                </p>
+                <h3 className="text-sm font-semibold text-[#123B2A]">{item.name}</h3>
+                <p className="text-xs text-[#647568]">{item.role}</p>
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
+
       <Footer />
     </div>
   );
 }
-
-
-
-
-
-// "use client";
-// import React, { useState } from "react";
-// import axios from "axios";
-// import Navbar from "@/app/components/navbar/page";
-// import { useEffect } from "react";
-
-// export default function ImageUpload() {
-//   const [file, setFile] = useState<File | null>(null);
-//   const [result, setResult] = useState<any>(null);
-//   const [loading, setLoading] = useState(false);
-//   useEffect(() => {
-//     const hasReloaded = sessionStorage.getItem("reloaded");
-
-//     if (!hasReloaded) {
-//       sessionStorage.setItem("reloaded", "true");
-//       window.location.reload();
-//     }
-//   }, []);
-
-//   const handleUpload = async () => {
-//     if (!file) {
-//       alert("Please select file");
-//       return;
-//     }
-
-//     try {
-//       setLoading(true);
-
-//       const formData = new FormData();
-//       formData.append("file", file);
-
-//       const token = localStorage.getItem("token");
-
-//       const res = await axios.post(
-//         "https://api.apnawebtech.online/predict",
-//         formData,
-//         {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//             "Content-Type": "multipart/form-data",
-//           },
-//         }
-//       );
-
-//       setResult(res.data);
-//     } catch (err: any) {
-//       console.log("ERROR:", err.response?.data || err.message);
-//       alert("Upload failed");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   return (
-//     <div>
-//       <Navbar />
-
-//       <div className="p-5">
-//         <h1 className="text-xl font-bold">Upload Image</h1>
-
-//         <input
-//           type="file"
-//           onChange={(e) => setFile(e.target.files?.[0] || null)}
-//           className="mt-3"
-//         />
-
-//         <button
-//           onClick={handleUpload}
-//           className="bg-blue-500 text-white px-4 py-2 mt-3"
-//         >
-//           {loading ? "Uploading..." : "Upload"}
-//         </button>
-
-//         {result && (
-//           <div className="mt-5 border p-3">
-//             <h2>Animal: {result.label}</h2>
-//             <p>Confidence: {result.confidence}</p>
-//           </div>
-//         )}
-//       </div>
-//     </div>
-//   );
-// }
-
-// // import { clearAuthTokenCookie, setAuthTokenCookie } from "@/lib/auth-cookie";
-// // const handleLogout = async () => {
-// //   try {
-// //     await fetch(`${api}/logout`, {
-// //       method: "POST",
-// //       credentials: "include",
-// //     });
-// //     // Also clear frontend-domain auth cookies used by middleware/next-auth.
-// //     await fetch("/api/logout", { method: "POST" });
-// //     localStorage.removeItem("token");
-// //     clearAuthTokenCookie();
-// //     window.location.href = "/login";
-// //   } catch (err) {
-// //     console.error("Logout error:", err);
-// //     localStorage.removeItem("token");
-// //     clearAuthTokenCookie();
-// //     window.location.href = "/login";
-// //   }
-// // };

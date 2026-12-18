@@ -116,46 +116,49 @@ export default function ChatBot() {
 
 return (
   <div className="relative z-50">
-
-
     <button
+      type="button"
+      aria-label="Toggle AI Assistant"
       onClick={() => setopen(prev => !prev)}
-      className="fixed bottom-4 right-2 bg-green-500 hover:bg-green-600 text-white rounded-full w-14 h-14 shadow-lg flex items-center justify-center text-xl"
+      className="fixed bottom-5 right-5 bg-[#14532D] hover:bg-[#166534] text-white rounded-full w-14 h-14 shadow-lg flex items-center justify-center text-xl transition cursor-pointer"
     >
       💬
     </button>
 
-
     {open && (
-      <div className="fixed bottom-20 right-2 w-80 md:w-96 h-96 bg-white rounded-2xl shadow-2xl flex overflow-hidden">
-        <div className="w-1/3 border-r bg-gray-50 p-2 flex flex-col">
+      <div className="fixed bottom-22 right-5 w-80 md:w-96 h-96 bg-white border border-[#E2EADF] rounded-2xl shadow-2xl flex overflow-hidden">
+        <div className="w-1/3 border-r border-[#E2EADF] bg-[#F7FAF7] p-2 flex flex-col">
           <button
+            type="button"
             onClick={newChat}
-            className="bg-green-500 text-white p-2 rounded mb-2 text-sm"
+            className="bg-[#14532D] hover:bg-[#166534] text-white p-2 rounded-lg mb-2 text-xs font-semibold cursor-pointer transition"
           >
-            + New
+            + New Chat
           </button>
 
           <div className="overflow-y-auto flex-1">
             {chatList.map((c) => (
               <div
                 key={c.chat_id}
-                className={`flex justify-between items-center p-2 rounded mb-2 cursor-pointer ${
-                  chatId === c.chat_id ? "bg-blue-100" : "bg-white"
+                className={`flex justify-between items-center p-2 rounded-lg mb-1.5 cursor-pointer border ${
+                  chatId === c.chat_id ? "bg-[#DCFCE7] border-[#166534]/30" : "bg-white border-[#E2EADF]"
                 }`}
               >
                 <button
+                  type="button"
                   onClick={() => loadChat(c.chat_id)}
-                  className="text-left w-full text-xs truncate"
+                  className="text-left w-full text-xs text-[#172B20] truncate"
                 >
                   {c.last_message || "New Chat"}
                 </button>
 
                 <button
+                  type="button"
+                  aria-label="Delete chat"
                   onClick={() => deleteChat(c.chat_id)}
-                  className="text-red-500 ml-1"
+                  className="text-[#DC2626] ml-1 text-xs cursor-pointer"
                 >
-                  ❌
+                  ✕
                 </button>
               </div>
             ))}
@@ -163,11 +166,10 @@ return (
         </div>
 
         <div className="w-2/3 flex flex-col">
-
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {chat.length === 0 && (
-              <p className="text-gray-400 text-center mt-10 text-sm">
-                Start chatting...
+              <p className="text-[#647568] text-center mt-10 text-xs">
+                Ask Unvision Assistant anything...
               </p>
             )}
 
@@ -179,10 +181,10 @@ return (
                 }`}
               >
                 <div
-                  className={`px-3 py-2 rounded-xl text-sm max-w-[75%] ${
+                  className={`px-3 py-2 rounded-xl text-xs max-w-[80%] ${
                     c.type === "user"
-                      ? "bg-blue-500 text-white"
-                      : "bg-gray-200"
+                      ? "bg-[#14532D] text-white"
+                      : "bg-[#F7FAF7] text-[#172B20] border border-[#E2EADF]"
                   }`}
                 >
                   {c.text}
@@ -191,7 +193,7 @@ return (
             ))}
           </div>
 
-          <div className="flex p-2 border-t">
+          <div className="flex p-2 border-t border-[#E2EADF] bg-white">
             <input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -200,15 +202,16 @@ return (
                   sendMessage();
                 }
               }}
-              className="border rounded-lg px-2 py-1 w-full text-sm mr-2 outline-none"
+              className="border border-[#E2EADF] rounded-lg px-2.5 py-1.5 w-full text-xs mr-2 outline-none focus:border-[#166534] text-[#172B20]"
               placeholder="Type message..."
             />
             <button
+              type="button"
               onClick={sendMessage}
-              className="bg-blue-500 text-white px-3 rounded-lg text-sm"
+              className="bg-[#14532D] hover:bg-[#166534] text-white px-3 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
               disabled={loading}
             >
-             Send
+              Send
             </button>
           </div>
         </div>

@@ -1,122 +1,89 @@
 "use client";
-
-import React, { useEffect, useState } from "react";
+import React from "react";
+import Image from "next/image";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
-type Featurex = {
-  img: string;
-  title: string;
-  desc: string;
-}; 
 
-export default function UnvisionUI() {
-  const images = [
-    "https://images.unsplash.com/photo-1688890239467-c43da335fe7e?w=1200",
-    "https://plus.unsplash.com/premium_photo-1776119538068-b497f8ef8c60?w=1200",
-    "https://images.unsplash.com/photo-1658549677516-b28676117c46?w=1200",
-  ];
-
-  const [index, setIndex] = useState(0);
-const features: Featurex[] = [
+const features = [
   {
     img: "/uploads/login.png",
-    title: "Login Page",
-    desc: "Clean mobile-friendly login UI with authentication system.",
+    title: "Login & Authentication",
+    desc: "Clean mobile-friendly login UI with JWT and Google OAuth authentication.",
   },
   {
     img: "/uploads/home.png",
-    title: "Home",
-    desc: "Landing dashboard with overview and navigation.",
+    title: "Dashboard Home",
+    desc: "Unified farmer dashboard with quick navigation and AI assistant.",
   },
   {
     img: "/uploads/analys.png",
-    title: "Analysis",
-    desc: "Upload and analyze images with smart processing.",
+    title: "AI Image Analysis",
+    desc: "Upload or capture animal photos for fast breed recognition.",
   },
   {
     img: "/uploads/history.png",
-    title: "History",
-    desc: "Track all previous activities and data logs.",
+    title: "Prediction History",
+    desc: "Track all previous predictions and confidence scores in one place.",
   },
   {
     img: "/uploads/reset.png",
-    title: "Reset",
-    desc: "Secure password reset functionality.",
+    title: "Password Recovery",
+    desc: "Secure OTP, email link, and password update workflows.",
   },
   {
     img: "/uploads/help.png",
-    title: "Help",
-    desc: "Documentation and support system for users.",
+    title: "Support & Help",
+    desc: "Documentation and direct support system for farmers and teams.",
   },
 ];
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % images.length);
-    }, 3500);
-    return () => clearInterval(interval);
-  }, []);
 
+export default function ReviewsPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-900 via-green-700 to-green-500 text-white">
+    <div className="min-h-screen flex flex-col bg-[#F7FAF7] text-[#172B20]">
+      <Navbar />
 
-      <div className="relative w-full h-[60vh] overflow-hidden">
+      <main className="flex-1">
+        <section className="relative w-full h-[320px] sm:h-[380px] overflow-hidden bg-[#14532D] flex items-center justify-center">
+          <Image
+            src="/images/2.webp"
+            alt="Unvision Platform Showcase"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-[#14532D]/75" aria-hidden="true" />
+          <div className="relative z-10 text-center px-4 text-white max-w-2xl">
+            <h1 className="text-3xl sm:text-5xl font-bold">Welcome to Unvision</h1>
+            <p className="mt-3 text-base sm:text-lg text-white/85">
+              Smart platform for AI breed analysis, history tracking, and farm insights.
+            </p>
+          </div>
+        </section>
 
-        <div
-          className="flex h-full transition-transform duration-700 ease-in-out"
-          style={{ transform: `translateX(-${index * 100}%)` }}
-        >
-          {images.map((img, i) => (
-            <div key={i} className="w-full h-full flex-shrink-0 relative">
-              <img
-                src={img}
-                className="w-full h-full object-cover brightness-75"
-                alt="slider"
-              />
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <h2 className="text-2xl sm:text-4xl font-bold text-center text-[#172B20] mb-10">
+            Platform Features &amp; Walkthrough
+          </h2>
 
-              <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-4">
-                <h1 className="text-3xl md:text-5xl font-bold">
-                  Welcome to Unvision
-                </h1>
-                <p className="mt-3 text-lg md:text-xl text-gray-200 max-w-xl">
-                  Smart platform for analysis, tracking & intelligent insights
-                </p>
+          <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-6">
+            {features.map((item, i) => (
+              <div key={i} className="unvision-card p-5 text-center hover:shadow-md transition">
+                <img
+                  src={item.img}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-44 object-contain rounded-xl bg-[#F7FAF7] border border-[#E2EADF] mb-4"
+                />
+                <h3 className="text-lg font-semibold text-[#14532D] mb-1.5">{item.title}</h3>
+                <p className="text-sm text-[#647568]">{item.desc}</p>
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        </section>
+      </main>
 
-      <div className="py-16 px-5 md:px-20">
-        <h2 className="text-center text-3xl md:text-4xl font-bold mb-12">
-          Features & Pages
-        </h2>
-
-        <div className="grid lg:grid-cols-3 md:grid-cols-2 gap-10">
-
-  
-          {features.map((item, i) => (
-            <div
-              key={i}
-              className="backdrop-blur-lg bg-white/10 border border-white/20 rounded-2xl p-5 text-center shadow-xl hover:scale-105 transition duration-300"
-            >
-              <img
-                src={item.img}
-                className="w-full h-48 object-contain mb-4"
-                alt={item.title}
-              />
-
-              <h3 className="text-xl font-semibold mb-2">
-                {item.title}
-              </h3>
-
-              <p className="text-gray-200 text-sm">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-
-        </div>
-      </div>
+      <Footer />
     </div>
   );
 }

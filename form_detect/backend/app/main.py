@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.limiter import limiter
-from app.config import SESSION_SECRET_KEY, FRONTEND_URL
+from app.config import SESSION_SECRET_KEY, FRONTEND_URL, IS_PRODUCTION
 from app.database.connection import ensure_indexes
 from app.routes import user, auth, chat, send, signup, login, logout, profile
 
@@ -74,6 +74,8 @@ async def handle_rate_limit(request: Request, exc: RateLimitExceeded):
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET_KEY,
+    https_only=IS_PRODUCTION,
+    same_site="lax",
 )
 
 allowed_origins = list(

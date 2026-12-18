@@ -7,9 +7,16 @@ import Footer from "@/app/components/footer/page";
 import { API_BASE_URL, resolveAssetUrl } from "@/services/api";
 import { clearAuthTokenCookie } from "@/lib/auth-cookie";
 
+type HistoryItem = {
+  _id?: string;
+  label?: string;
+  confidence?: number;
+  image_url?: string;
+};
+
 export default function History() {
   const router = useRouter();
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -22,8 +29,9 @@ export default function History() {
           withCredentials: true,
         });
         setData(Array.isArray(res.data) ? res.data : []);
-      } catch (err: any) {
-        if (err?.response?.status === 401) {
+      } catch (err: unknown) {
+        const axiosErr = err as { response?: { status?: number } };
+        if (axiosErr?.response?.status === 401) {
           localStorage.removeItem("token");
           clearAuthTokenCookie();
           router.replace("/login");
@@ -38,10 +46,10 @@ export default function History() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100">
+    <div className="min-h-screen flex flex-col bg-[#F7FAF5] text-[#172B20]">
       <Navbar />
-      <main className="flex-1 py-8 px-4 max-w-7xl w-full mx-auto">
-        <h1 className="text-2xl sm:text-3xl font-bold text-green-800 mb-6 text-center">
+      <main className="flex-1 py-10 px-4 max-w-7xl w-full mx-auto">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#172B20] mb-6 text-center">
           Analysis History
         </h1>
 
@@ -64,28 +72,30 @@ export default function History() {
             {data.map((item, index) => (
               <div
                 key={item._id || index}
-                className="bg-green-200 rounded-3xl py-6 px-4 grid grid-cols-2 shadow"
+                className="bg-white border border-[#E2EADF] rounded-2xl p-5 grid grid-cols-2 gap-4 shadow-sm"
               >
                 <div className="flex items-center justify-center">
                   <img
-                    className="w-36 h-36 object-cover rounded-2xl bg-white"
+                    className="w-32 h-32 object-cover rounded-xl bg-[#F7FAF5] border border-[#E2EADF]"
                     src={resolveAssetUrl(item.image_url)}
                     alt={item.label || "Prediction"}
                   />
                 </div>
-                <div className="flex justify-center flex-1 pl-4 flex-col text-md text-black">
+                <div className="flex justify-center flex-1 flex-col text-sm text-[#172B20]">
                   <div>
-                    <span className="font-bold text-md block">Animal:</span>
-                    <span className="text-sm">{item.label}</span>
+                    <span className="font-semibold text-xs uppercase text-[#647568] block">Animal</span>
+                    <span className="text-base font-bold text-[#123B2A]">{item.label}</span>
                   </div>
-                  <div className="mt-4">
-                    <span className="font-bold text-md block">Confidence:</span>
-                    <span className="text-sm">
-                      {typeof item.confidence === "number"
-                        ? `${(item.confidence * 100).toFixed(2)}%`
-                        : item.confidence}
-                    </span>
-                  </div>
+                  {typeof item.confidence === "number" && (
+                    <div className="mt-3">
+                      <span className="font-semibold text-xs uppercase text-[#647568] block">Confidence</span>
+                      <span className="text-sm font-semibold text-[#1E5631]">
+                        {item.confidence <= 1
+                          ? `${(item.confidence * 100).toFixed(2)}%`
+                          : `${item.confidence.toFixed(2)}%`}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

@@ -1,135 +1,103 @@
 "use client";
 import React from "react";
+import Link from "next/link";
 import Navbar from "@/app/components/navbar/page";
 import Footer from "@/app/components/footer/page";
+
+const helpCards = [
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/15453/15453140.png",
+    title: "Read Documentation",
+    desc: "Learn how to use Unvision AI including setup, image upload, prediction results, and history.",
+  },
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/18992/18992261.png",
+    title: "Ask the Community",
+    desc: "Connect with farmers and developers. Ask questions, solve issues, and share experiences.",
+  },
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/316/316376.png",
+    title: "Share a Tip",
+    desc: "Share your knowledge on livestock care, image capture quality, and best practices.",
+  },
+];
+
+const accountTools = [
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/3135/3135715.png",
+    title: "My Account",
+    desc: "Manage your account settings",
+  },
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/4144/4144845.png",
+    title: "Notifications",
+    desc: "Control your communications",
+  },
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/7945/7945013.png",
+    title: "Contacts",
+    desc: "Reach support directly",
+  },
+  {
+    img: "https://cdn-icons-png.flaticon.com/128/3745/3745205.png",
+    title: "AI Workflow",
+    desc: "Automate breed analysis",
+  },
+];
+
 export default function HelpPage() {
   return (
-    <div className="bg-green-100 min-h-screen">
+    <div className="bg-[#F7FAF7] text-[#172B20] min-h-screen flex flex-col">
       <Navbar />
-      {/* HERO SECTION */}
-      <div className="w-full bg-gradient-to-r from-green-800 to-green-600 py-20 text-center px-4">
-        <h1 className="text-white font-bold text-4xl md:text-5xl mb-6">
-          How can we help you today?
-        </h1>
 
-        {/* CONTACT BUTTON */}
-        <div className="flex justify-center">
-          <a
+      <main className="flex-1">
+        <div className="w-full bg-[#14532D] py-16 text-center px-4 text-white">
+          <h1 className="font-bold text-3xl sm:text-5xl mb-6">
+            How can we help you today?
+          </h1>
+          <Link
             href="/profile/contactus"
-            className="bg-white text-green-700 px-6 py-3 rounded-xl font-semibold shadow-lg hover:bg-green-200 hover:scale-105 transition"
+            className="inline-block bg-[#DCFCE7] text-[#14532D] px-6 py-3 rounded-xl font-semibold shadow-sm hover:bg-[#bbf7d0] transition"
           >
             Contact Support
-          </a>
-        </div>
-      </div>
-
-      {/* HELP CARDS */}
-      <div className="max-w-7xl mx-auto px-4 py-16 grid md:grid-cols-3 gap-8">
-
-        <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition hover:-translate-y-2 text-center">
-          <img
-            src="https://cdn-icons-png.flaticon.com/128/15453/15453140.png"
-            className="w-16 mx-auto mb-4"
-          />
-          <h2 className="text-xl font-semibold mb-3 text-green-700">
-            Read Documentation
-          </h2>
-          <p className="text-gray-700 text-sm leading-relaxed">
-            Learn how to use the Multi-Disease Detection system including setup,
-            image upload, prediction results, and AI workflow.
-          </p>
+          </Link>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition hover:-translate-y-2 text-center">
-          <img
-            src="https://cdn-icons-png.flaticon.com/128/18992/18992261.png"
-            className="w-16 mx-auto mb-4"
-          />
-          <h2 className="text-xl font-semibold mb-3 text-green-700">
-            Ask the Community
-          </h2>
-          <p className="text-gray-700 text-sm leading-relaxed">
-            Connect with farmers and developers. Ask questions, solve issues,
-            and share experiences.
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition hover:-translate-y-2 text-center">
-          <img
-            src="https://cdn-icons-png.flaticon.com/128/316/316376.png"
-            className="w-16 mx-auto mb-4"
-          />
-          <h2 className="text-xl font-semibold mb-3 text-green-700">
-            Share a Tip
-          </h2>
-          <p className="text-gray-700 text-sm leading-relaxed">
-            Share your knowledge like dataset improvements, model accuracy tips,
-            and best practices.
-          </p>
-        </div>
-      </div>
-
-      {/* QUICK LINKS */}
-      <div className="text-center space-y-3">
-        <a href="/profile/about" className="text-green-700 text-lg font-medium hover:underline block">
-          About More
-        </a>
-        <a href="/profile/Terms&Condition" className="text-green-700 text-lg font-medium hover:underline block">
-          Terms & Conditions
-        </a>
-      </div>
-
-      {/* ACCOUNT SECTION */}
-      <div className="mt-16 py-16 bg-gradient-to-r from-green-700 to-green-500">
-        <h2 className="text-center text-3xl font-bold text-white mb-10">
-          Account & Tools
-        </h2>
-
-        <div className="grid md:grid-cols-4 grid-cols-2 gap-6 max-w-6xl mx-auto px-4">
-
-          {[
-            {
-              img: "https://cdn-icons-png.flaticon.com/128/3135/3135715.png",
-              title: "My Account",
-              desc: "Manage your account settings",
-            },
-            {
-              img: "https://cdn-icons-png.flaticon.com/128/4144/4144845.png",
-              title: "Email Campaigns",
-              desc: "Control your communications",
-            },
-            {
-              img: "https://cdn-icons-png.flaticon.com/128/7945/7945013.png",
-              title: "Contacts",
-              desc: "Manage contact list",
-            },
-            {
-              img: "https://cdn-icons-png.flaticon.com/128/3745/3745205.png",
-              title: "Automation",
-              desc: "Automate workflows",
-            },
-          ].map((item, i) => (
-            <div
-              key={i}
-              className="bg-white p-5 rounded-xl text-center shadow-md hover:shadow-xl hover:-translate-y-2 transition"
-            >
-              <img src={item.img} className="w-14 mx-auto mb-3" />
-              <h3 className="font-semibold text-green-700">{item.title}</h3>
-              <p className="text-sm text-gray-700">{item.desc}</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid md:grid-cols-3 gap-6">
+          {helpCards.map((card, i) => (
+            <div key={i} className="unvision-card p-6 text-center hover:shadow-md transition">
+              <img src={card.img} alt={card.title} className="w-14 h-14 mx-auto mb-4" />
+              <h2 className="text-lg font-semibold mb-2 text-[#14532D]">{card.title}</h2>
+              <p className="text-[#647568] text-sm leading-relaxed">{card.desc}</p>
             </div>
           ))}
         </div>
-      </div>
 
-      {/* CONTACT */}
-      <div className="text-center py-10">
-        <h3 className="text-xl font-semibold mb-2 text-green-800">
-          Need more help?
-        </h3>
-        <p className="text-gray-700">
-          Visit our contact page for direct support.
-        </p>
-      </div>
+        <div className="text-center space-y-2 pb-12">
+          <Link href="/profile/about" className="text-[#166534] text-base font-semibold hover:underline block">
+            About Unvision
+          </Link>
+          <Link href="/profile/Terms&Condition" className="text-[#166534] text-base font-semibold hover:underline block">
+            Terms &amp; Conditions
+          </Link>
+        </div>
+
+        <div className="py-14 bg-white border-t border-[#E2EADF]">
+          <h2 className="text-center text-2xl sm:text-3xl font-bold text-[#172B20] mb-10">
+            Account &amp; Tools
+          </h2>
+          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto px-4">
+            {accountTools.map((item, i) => (
+              <div key={i} className="bg-[#F7FAF7] border border-[#E2EADF] p-5 rounded-2xl text-center">
+                <img src={item.img} alt={item.title} className="w-12 h-12 mx-auto mb-3" />
+                <h3 className="font-semibold text-[#14532D] text-sm">{item.title}</h3>
+                <p className="text-xs text-[#647568] mt-1">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+
       <Footer />
     </div>
   );
