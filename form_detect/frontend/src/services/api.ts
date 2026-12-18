@@ -39,12 +39,11 @@ export async function predictImage(
   formData.append("file", file);
 
   const res = await axios.post<PredictionResult>(
-    `${API_BASE_URL}/predict`,
+    `${MODEL_API_URL}/predict`,
     formData,
     {
       headers: {
         Authorization: `Bearer ${token}`,
-        "Content-Type": "multipart/form-data",
       },
       timeout: 60000,
     }

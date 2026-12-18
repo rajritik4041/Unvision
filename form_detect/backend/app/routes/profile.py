@@ -192,6 +192,10 @@ async def predict(
     headers: dict[str, str] = {}
     if MODEL_API_TOKEN:
         headers["Authorization"] = f"Bearer {MODEL_API_TOKEN}"
+    else:
+        auth_header = request.headers.get("authorization")
+        if auth_header:
+            headers["Authorization"] = auth_header
 
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
